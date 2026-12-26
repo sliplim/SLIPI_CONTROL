@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -14,7 +15,12 @@ public partial class MainViewModel
 
     public string SensorText { get; private set; } = "Чтение датчиков…";
     public string[] Categories => Library.Categories;
-    public string Category { get; set; } = "Космос";
+    string category = "Космос";
+    public string Category { get => category; set { category = value; Notify(nameof(Gallery)); } }
+    public List<Thumb> Gallery => Directory.GetFiles(Library.Folder(category)).Where(Library.IsImage).Select(f => new Thumb(f)).ToList();
+    public Thumb SelectedWallpaper { get => null; set { if (value != null) { Preview = value.Path; Notify(nameof(Preview)); } } }
+    public ObservableCollection<double> GpuHistory { get; } = new(new double[60]);
+    public string GpuText { get; private set; } = "Видеокарта: чтение датчиков…";
     public List<string> Monitors { get; private set; }
     public int Monitor { get; set; }
     public Dictionary<string, string> CursorSchemes { get; } = CursorService.Schemes();
@@ -60,7 +66,7 @@ public partial class MainViewModel
         RandomPick = new Command(() =>
         {
             Preview = RandomImage(); Notify(nameof(Preview));
-            Say(Preview == null ? "В этой категории пока нет картинок: добавьте их в папку." : "Нажмите «Применить обои».");
+            Say(Preview == null ? "В этой категории пока нет картинок: добавьте их в папку." : "Нажмите «Применить выбранные».");
         });
         OpenLibrary = new Command(() => Process.Start(new ProcessStartInfo(Library.Folder(Category)) { UseShellExecute = true }));
         MonitorApply = new Command(() =>
@@ -108,6 +114,7 @@ public partial class MainViewModel
             Application.Current.Shutdown();
         });
 
+        InitProcesses();
         _ = ReadSensors();
     }
 
@@ -119,8 +126,13 @@ public partial class MainViewModel
             while (true)
             {
                 SensorText = await Task.Run(() => sensors.Read());
-                Notify(nameof(SensorText));
-                await Task.Delay(2000);
+                Push(GpuHistory, sensors.GpuLoad);
+                GpuLoad = sensors.GpuLoad; tempCpu = sensors.CpuTemp; tempGpu = sensors.GpuTemp;
+                var gpuTemp = sensors.GpuTemp is float g ? $"{g:0} °C" : "нет датчика";
+                var cpuTemp = sensors.CpuTemp is float c ? $"{c:0} °C" : "нет датчика (нужны PawnIO и права администратора)";
+                GpuText = $"Видеокарта: {sensors.GpuLoad:0}%, {gpuTemp}. Температура CPU: {cpuTemp}";
+                Notify(nameof(SensorText), nameof(GpuText));
+                await Task.Delay(1000);
             }
         }
         catch (Exception e)

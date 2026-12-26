@@ -1,10 +1,29 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
 namespace SlipiControl;
 
-public partial class MainWindow : System.Windows.Window
+public partial class MainWindow : Window
 {
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
+
     public MainWindow()
     {
         InitializeComponent();
         DataContext = new MainViewModel();
+        SourceInitialized += (_, _) =>
+        {
+            var round = 2;   // скруглённые углы Windows 11
+            DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref round, 4);
+        };
     }
+    void Minimize(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    void Toggle(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    void Go(object s, RoutedEventArgs e) => Tabs.SelectedItem =
+        Tabs.Items.Cast<System.Windows.Controls.TabItem>().First(t => (string)t.Header == (string)((FrameworkElement)s).Tag);
+    void Info(object s, RoutedEventArgs e) => MessageBox.Show(((MainViewModel)DataContext).Hardware, "SLIPI CONTROL");
+    void Shut(object s, RoutedEventArgs e) => Close();
+    void Open(object s, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo((string)((FrameworkElement)s).Tag) { UseShellExecute = true });
 }

@@ -1,0 +1,151 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using Microsoft.Win32;
+namespace SlipiControl;
+
+public class Ring : FrameworkElement
+{
+    public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(nameof(Value), typeof(double), typeof(Ring),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(Ring),
+        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+    public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
+    public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var center = new Point(ActualWidth / 2, ActualHeight / 2);
+        var r = Math.Min(center.X, center.Y) - 4;
+        if (r <= 0) return;
+        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromRgb(38, 41, 48)), 5), center, r, r);
+        var angle = Math.Clamp(Value, 0, 99.9) * 3.6 * Math.PI / 180;
+        var arc = new StreamGeometry();
+        using (var c = arc.Open())
+        {
+            c.BeginFigure(new Point(center.X, center.Y - r), false, false);
+            c.ArcTo(new Point(center.X + r * Math.Sin(angle), center.Y - r * Math.Cos(angle)), new Size(r, r), 0,
+                angle > Math.PI, SweepDirection.Clockwise, true, false);
+        }
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromRgb(110, 190, 255)), 5), arc);
+        var text = new FormattedText(Text ?? "", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface("Segoe UI"), 18, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        dc.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
+    }
+}
+
+// Переключатель «отключить»: значения реестра сохраняются и возвращаются при выключении.
+public class Tweak(string title, string about, string service, (string Key, string Name, object Off)[] values) : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler PropertyChanged;
+    public string Title => title;
+    public string About => about;
+
+    public bool Off
+    {
+        get => service != null
+            ? Registry.GetValue($@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\{service}", "Start", 2) is 4
+            : values.All(v => Equals(Registry.GetValue(@"HKEY_CURRENT_USER\" + v.Key, v.Name, null), v.Off));
+        set
+        {
+            try { Apply(value); }
+            catch (Exception e) { MessageBox.Show("Не удалось изменить: " + e.Message, "SLIPI CONTROL"); }
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Off)));
+        }
+    }
+
+    void Apply(bool off)
+    {
+        if (service != null)
+        {
+            var command = off ? $"sc config {service} start= disabled & sc stop {service}"
+                              : $"sc config {service} start= auto & sc start {service}";
+            using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c " + command)
+                { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
+            process.WaitForExit();
+            return;
+        }
+        using var backup = Registry.CurrentUser.CreateSubKey(@"Software\SLIPI CONTROL\Backup");
+        foreach (var (path, name, offValue) in values)
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(path);
+            var id = path + "|" + name;
+            if (off)
+            {
+                var old = key.GetValue(name);
+                if (old != null && !Equals(old, offValue)) backup.SetValue(id, old);
+                key.SetValue(name, offValue);
+            }
+            else if (backup.GetValue(id) is object saved) key.SetValue(name, saved);
+            else key.DeleteValue(name, false);
+        }
+    }
+
+    const string Cdm = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
+    const string Cv = @"Software\Microsoft\Windows\CurrentVersion\";
+
+    public static List<Tweak> All() =>
+    [
+        new("Фоновая запись игр (Game DVR)", "Может отнимать FPS в играх", null,
+            [(Cv + "GameDVR", "AppCaptureEnabled", 0), (@"System\GameConfigStore", "GameDVR_Enabled", 0)]),
+        new("Фоновые приложения Store", "Действует в Windows 10", null,
+            [(Cv + "BackgroundAccessApplications", "GlobalUserDisabled", 1)]),
+        new("Прозрачность интерфейса", "Немного разгружает видеокарту", null,
+            [(Cv + @"Themes\Personalize", "EnableTransparency", 0)]),
+        new("Анимация окон", "Применяется после повторного входа", null,
+            [(@"Control Panel\Desktop\WindowMetrics", "MinAnimate", "0")]),
+        new("Советы и подсказки Windows", "Меньше всплывающих советов", null,
+            [(Cdm, "SoftLandingEnabled", 0), (Cdm, "SubscribedContent-338389Enabled", 0)]),
+        new("Реклама и навязанные приложения", "Предложения в «Пуске» и тихая установка приложений", null,
+            [(Cdm, "SystemPaneSuggestionsEnabled", 0), (Cdm, "SilentInstalledAppsEnabled", 0), (Cdm, "SubscribedContent-338388Enabled", 0)]),
+        new("Рекламный идентификатор", "Персональная реклама в приложениях", null,
+            [(Cv + "AdvertisingInfo", "Enabled", 0)]),
+        new("Поиск Bing в «Пуске»", "Действует в основном в Windows 10", null,
+            [(Cv + "Search", "BingSearchEnabled", 0)]),
+        new("Телеметрия (служба DiagTrack)", "Нужны права администратора", "DiagTrack", []),
+        new("SysMain (Superfetch)", "Отключайте, только если он грузит диск. Нужны права администратора", "SysMain", [])
+    ];
+}
+
+public partial class MainViewModel
+{
+    public string UserName => Environment.UserName;
+    public List<Tweak> Tweaks { get; } = Tweak.All();
+    public List<Tweak> QuickTweaks => Tweaks.Take(3).ToList();
+    public ObservableCollection<double> NetHistory { get; } = new(new double[60]);
+    public double CpuLoad { get; private set; }
+    public double RamLoad { get; private set; }
+    public double GpuLoad { get; private set; }
+    public double DiskLoad { get; private set; }
+    public string CpuRing { get; private set; }
+    public string GpuRing { get; private set; }
+    public string RamState { get; private set; }
+    public string DiskState { get; private set; }
+    public string NetState { get; private set; }
+    public string TempState { get; private set; }
+    float? tempCpu, tempGpu;
+    readonly double[] traffic = new double[60];
+
+    void UpdateDashboard(double cpu, double ram, double down, double up, List<DriveInfo> drives)
+    {
+        CpuLoad = cpu;
+        RamLoad = ram;
+        DiskLoad = 100 - 100.0 * drives.Sum(d => d.TotalFreeSpace) / Math.Max(1, drives.Sum(d => d.TotalSize));
+        Array.Copy(traffic, 1, traffic, 0, 59);
+        traffic[59] = down;
+        var peak = Math.Max(1, traffic.Max());
+        for (var i = 0; i < 60; i++) NetHistory[i] = traffic[i] / peak * 100;
+        CpuRing = tempCpu is float c ? $"{c:0}°" : $"{cpu:0}%";
+        GpuRing = tempGpu is float g ? $"{g:0}°" : $"{GpuLoad:0}%";
+        RamState = $"Занято {ram:0}%";
+        DiskState = $"Занято {DiskLoad:0}%";
+        NetState = $"↓ {down:0} КБ/с   ↑ {up:0} КБ/с";
+        TempState = tempCpu == null && tempGpu == null ? "● Температуры: нет данных"
+            : tempCpu > 85 || tempGpu > 85 ? "● Температуры: высокие" : "● Температуры: норма";
+        Notify(nameof(CpuLoad), nameof(RamLoad), nameof(GpuLoad), nameof(DiskLoad), nameof(CpuRing), nameof(GpuRing),
+            nameof(RamState), nameof(DiskState), nameof(NetState), nameof(TempState));
+    }
+}

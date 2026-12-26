@@ -14,21 +14,30 @@ class Sensors
 {
     readonly Computer pc = new() { IsCpuEnabled = true, IsGpuEnabled = true, IsMemoryEnabled = true, IsStorageEnabled = true, IsMotherboardEnabled = true };
     public Sensors() => pc.Open();
+    public float GpuLoad;
+    public float? GpuTemp, CpuTemp;
 
     public string Read()
     {
         var lines = new List<string>();
+        GpuLoad = 0; GpuTemp = null; CpuTemp = null;
         foreach (var h in pc.Hardware) Add(h, lines);
         return string.Join("\n", lines);
     }
 
-    static void Add(IHardware h, List<string> lines)
+    void Add(IHardware h, List<string> lines)
     {
         h.Update();
         lines.Add("\n" + h.Name);
         foreach (var s in h.Sensors)
         {
             if (s.Value is not float v) continue;
+            if (h.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel && s.Name == "GPU Core")
+            {
+                if (s.SensorType == SensorType.Load) GpuLoad = Math.Max(GpuLoad, v);
+                if (s.SensorType == SensorType.Temperature) GpuTemp = Math.Max(GpuTemp ?? 0, v);
+            }
+            if (h.HardwareType == HardwareType.Cpu && s.SensorType == SensorType.Temperature && v > 0) CpuTemp ??= v;
             var text = s.SensorType switch
             {
                 SensorType.Load => $"{v:0}%",
@@ -90,45 +99,6 @@ class LiveWallpaper : Window
             SetWindowPos(me, 0, 0, 0, GetSystemMetrics(78), GetSystemMetrics(79), 0x14);
             media.Play();
         };
-    }
-}
-
-static class Library
-{
-    public static readonly string[] Categories = ["Природа", "Автомобили", "Игры", "Минимализм", "Космос", "Аниме", "Абстракция"];
-    public static string Folder(string c) => Path.Combine(App.DataDir, "Wallpapers", c);
-
-    public static void Create()
-    {
-        foreach (var c in Categories) Directory.CreateDirectory(Folder(c));
-        Draw("Космос", "#05060F", "#FFFFFF", 500, 2);
-        Draw("Абстракция", "#14101F", "#554C8DFF", 25, 260);
-        Draw("Минимализм", "#16181C", "#4C8DFF", 1, 180);
-    }
-
-    static void Draw(string category, string back, string fore, int count, int size)
-    {
-        var file = Path.Combine(Folder(category), "slipi.png");
-        if (File.Exists(file)) return;
-        static Brush B(string hex) => (Brush)new BrushConverter().ConvertFromString(hex);
-        var visual = new DrawingVisual();
-        var random = new Random(7);
-        using (var dc = visual.RenderOpen())
-        {
-            dc.DrawRectangle(B(back), null, new Rect(0, 0, 1920, 1080));
-            for (var i = 0; i < count; i++)
-            {
-                var p = count == 1 ? new Point(1440, 540) : new Point(random.Next(1920), random.Next(1080));
-                var r = size * (0.3 + 0.7 * random.NextDouble());
-                dc.DrawEllipse(B(fore), null, p, r, r);
-            }
-        }
-        var bitmap = new RenderTargetBitmap(1920, 1080, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        var png = new PngBitmapEncoder();
-        png.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(file);
-        png.Save(stream);
     }
 }
 

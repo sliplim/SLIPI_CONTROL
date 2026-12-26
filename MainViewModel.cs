@@ -25,6 +25,7 @@ public partial class MainViewModel : INotifyPropertyChanged
     public string Hardware { get; } = SystemService.Hardware();
     public string CpuText { get; private set; }
     public string RamText { get; private set; }
+    public List<DiskRow> Disks { get; private set; }
     public string Summary { get; private set; }
     public string Health { get; private set; }
     public string Status { get; private set; }
@@ -121,16 +122,15 @@ public partial class MainViewModel : INotifyPropertyChanged
         (rx, tx) = (r, s);
 
         const double GB = 1073741824.0;
-        CpuText = $"Процессор: {cpu:0}% (график за 60 секунд)";
+        CpuText = $"Процессор: {cpu:0}% (за 60 секунд)";
         RamText = $"ОЗУ: {mem.MemoryLoad}%, занято {(mem.TotalPhys - mem.AvailPhys) / GB:0.0} из {mem.TotalPhys / GB:0.0} ГБ";
 
         var drives = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).ToList();
         var up_ = TimeSpan.FromMilliseconds(Environment.TickCount64);
-        Summary = string.Join("\n", drives.Select(d =>
-                $"Диск {d.Name} занято {100 - 100.0 * d.TotalFreeSpace / d.TotalSize:0}%, свободно {d.TotalFreeSpace / GB:0} ГБ"))
-            + $"\nСеть: приём {down:0} КБ/с, отдача {up:0} КБ/с"
-            + $"\nВремя работы: {up_.Days} д {up_.Hours} ч {up_.Minutes} мин"
-            + "\nТемпературы и GPU: вкладка «Мониторинг»";
+        Disks = drives.Select(d => { var used = 100 - 100.0 * d.TotalFreeSpace / d.TotalSize;
+            return new DiskRow(used, $"Диск {d.Name} занято {used:0}%, свободно {d.TotalFreeSpace / GB:0} ГБ"); }).ToList();
+        Summary = $"Сеть: приём {down:0} КБ/с, отдача {up:0} КБ/с"
+            + $"\nВремя работы: {up_.Days} д {up_.Hours} ч {up_.Minutes} мин";
 
         var issues = new List<string>();
         if (mem.MemoryLoad > 85) issues.Add("Оперативная память используется интенсивно.");
@@ -141,6 +141,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             ? "Состояние компьютера: проблем с памятью, процессором и местом не видно."
             : "Состояние компьютера:\n" + string.Join("\n", issues);
 
-        Notify(nameof(CpuText), nameof(RamText), nameof(Summary), nameof(Health));
+        UpdateDashboard(cpu, mem.MemoryLoad, down, up, drives);
+        Notify(nameof(CpuText), nameof(RamText), nameof(Summary), nameof(Disks), nameof(Health));
     }
 }

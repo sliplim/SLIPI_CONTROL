@@ -67,7 +67,7 @@ static class SystemService
         }
         const string bios = @"HARDWARE\DESCRIPTION\System\BIOS";
         var cpu = Reg(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString");
-        var gpu = gpus.Count > 0 ? string.Join(", ", gpus.Distinct()) : "нет данных";
+        var gpu = gpus.Count > 0 ? string.Join(", ", gpus.Distinct().Where(g => !g.Contains("Virtual"))) : "нет данных";
         return $"Процессор: {cpu}\nВидеокарта: {gpu}\n" +
                $"ОЗУ, доступно системе: {Memory().TotalPhys / 1073741824.0:0.0} ГБ\n" +
                $"Материнская плата: {Reg(bios, "BaseBoardManufacturer")} {Reg(bios, "BaseBoardProduct")}";
