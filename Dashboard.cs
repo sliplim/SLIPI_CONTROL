@@ -43,6 +43,7 @@ public class Tweak(string title, string about, string service, (string Key, stri
     public event PropertyChangedEventHandler PropertyChanged;
     public string Title => title;
     public string About => about;
+    public bool Admin => service != null;
 
     public bool Off
     {
@@ -76,16 +77,31 @@ public class Tweak(string title, string about, string service, (string Key, stri
             if (off)
             {
                 var old = key.GetValue(name);
-                if (old != null && !Equals(old, offValue)) backup.SetValue(id, old);
+                if (old == null) backup.DeleteValue(id, false);
+                else if (!Equals(old, offValue)) backup.SetValue(id, old);
                 key.SetValue(name, offValue);
             }
             else if (backup.GetValue(id) is object saved) key.SetValue(name, saved);
             else key.DeleteValue(name, false);
         }
+        Native.SendMessageTimeout(0xFFFF, 0x1A, 0, "TraySettings", 2, 200, out _);
+        Native.SHChangeNotify(0x08000000, 0, 0, 0);
     }
 
     const string Cdm = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
     const string Cv = @"Software\Microsoft\Windows\CurrentVersion\";
+
+    public static List<Tweak> Custom() =>
+    [
+        new("Панель задач слева (Windows 11)", "", null, [(Cv + @"Explorer\Advanced", "TaskbarAl", 0)]),
+        new("Секунды в часах", "", null, [(Cv + @"Explorer\Advanced", "ShowSecondsInSystemClock", 1)]),
+        new("Убрать кнопку представления задач", "", null, [(Cv + @"Explorer\Advanced", "ShowTaskViewButton", 0)]),
+        new("Убрать поиск с панели задач", "", null, [(Cv + "Search", "SearchboxTaskbarMode", 0)]),
+        new("Показывать расширения файлов", "", null, [(Cv + @"Explorer\Advanced", "HideFileExt", 0)]),
+        new("Показывать скрытые файлы", "", null, [(Cv + @"Explorer\Advanced", "Hidden", 1)]),
+        new("«Этот компьютер» на рабочем столе", "", null,
+            [(Cv + @"Explorer\HideDesktopIcons\NewStartPanel", "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", 0)])
+    ];
 
     public static List<Tweak> All() =>
     [
@@ -105,6 +121,13 @@ public class Tweak(string title, string about, string service, (string Key, stri
             [(Cv + "AdvertisingInfo", "Enabled", 0)]),
         new("Поиск Bing в «Пуске»", "Действует в основном в Windows 10", null,
             [(Cv + "Search", "BingSearchEnabled", 0)]),
+        new("Без ускорения мыши", "После повторного входа", null,
+            [(@"Control Panel\Mouse", "MouseSpeed", "0"), (@"Control Panel\Mouse", "MouseThreshold1", "0"), (@"Control Panel\Mouse", "MouseThreshold2", "0")]),
+        new("Меню без задержки", "После повторного входа", null, [(@"Control Panel\Desktop", "MenuShowDelay", "0")]),
+        new("Быстрая автозагрузка", "Убирает паузу перед запуском программ после входа", null, [(Cv + @"Explorer\Serialize", "StartupDelayInMSec", 0)]),
+        new("Без запроса залипания клавиш", "Не мешает в играх, после повторного входа", null, [(@"Control Panel\Accessibility\StickyKeys", "Flags", "506")]),
+        new("Индексация поиска (WSearch)", "Поиск файлов станет медленнее. Нужны права администратора", "WSearch", []),
+        new("Загрузка карт (MapsBroker)", "Нужны права администратора", "MapsBroker", []),
         new("Телеметрия (служба DiagTrack)", "Нужны права администратора", "DiagTrack", []),
         new("SysMain (Superfetch)", "Отключайте, только если он грузит диск. Нужны права администратора", "SysMain", [])
     ];

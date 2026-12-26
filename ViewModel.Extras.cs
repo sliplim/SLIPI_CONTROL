@@ -17,7 +17,14 @@ public partial class MainViewModel
     public string[] Categories => Library.Categories;
     string category = "Космос";
     public string Category { get => category; set { category = value; Notify(nameof(Gallery)); } }
-    public List<Thumb> Gallery => Directory.GetFiles(Library.Folder(category)).Where(Library.IsImage).Select(f => new Thumb(f)).ToList();
+    public List<Thumb> Gallery
+    {
+        get
+        {
+            Library.Prepare(category);
+            return Directory.GetFiles(Library.Folder(category)).Where(Library.IsImage).Select(f => new Thumb(f)).ToList();
+        }
+    }
     public Thumb SelectedWallpaper { get => null; set { if (value != null) { Preview = value.Path; Notify(nameof(Preview)); } } }
     public ObservableCollection<double> GpuHistory { get; } = new(new double[60]);
     public string GpuText { get; private set; } = "Видеокарта: чтение датчиков…";
@@ -115,6 +122,7 @@ public partial class MainViewModel
         });
 
         InitProcesses();
+        InitMore();
         _ = ReadSensors();
     }
 

@@ -109,7 +109,7 @@ static class CursorService
 
     public static Dictionary<string, string> Schemes()
     {
-        var result = new Dictionary<string, string>();
+        var result = CursorArt.Create(Names);
         foreach (var (hive, path) in new[] {
             (Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Schemes"),
             (Registry.CurrentUser, @"Control Panel\Cursors\Schemes") })

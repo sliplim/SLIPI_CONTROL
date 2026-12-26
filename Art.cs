@@ -64,21 +64,24 @@ public class Graph : FrameworkElement
 
 static class Library
 {
-    public static readonly string[] Categories = ["Природа", "Автомобили", "Игры", "Минимализм", "Космос", "Аниме", "Абстракция"];
+    public static readonly string[] Categories = ["Природа", "Автомобили", "Игры", "Минимализм", "Космос", "Аниме", "Абстракция", "Неон", "Градиенты"];
     public static string Folder(string c) => System.IO.Path.Combine(App.DataDir, "Wallpapers", c);
     public static bool IsImage(string f) => new[] { ".jpg", ".jpeg", ".png", ".bmp" }.Contains(System.IO.Path.GetExtension(f).ToLowerInvariant());
 
     static SolidColorBrush Fill(string hex, double opacity = 1) =>
         new((Color)ColorConverter.ConvertFromString(hex)) { Opacity = opacity };
 
+    static readonly string[][] Palettes = [["#1B1F3A", "#E8795A", "#FFD29D"], ["#04101C", "#1F6F8B", "#B8F2E6"], ["#190A2B", "#9D3C72", "#FFBABA"],
+        ["#020B07", "#1FBF8F", "#D7FFF1"], ["#0A0A12", "#3D5AFE", "#FF4081"], ["#1A0505", "#D7263D", "#F2C14E"], ["#050505", "#5C6370", "#E8E9EB"], ["#12062E", "#7B2FF7", "#22D1EE"]];
+
     public static void Create()
     {
-        string[][] palettes = [["#1B1F3A", "#E8795A", "#FFD29D"], ["#04101C", "#1F6F8B", "#B8F2E6"], ["#190A2B", "#9D3C72", "#FFBABA"]];
-        foreach (var category in Categories)
-        {
-            Directory.CreateDirectory(Folder(category));
-            for (var v = 0; v < palettes.Length; v++) Draw(category, v, palettes[v]);
-        }
+        foreach (var category in Categories) Directory.CreateDirectory(Folder(category));
+    }
+
+    public static void Prepare(string category)
+    {
+        for (var v = 0; v < Palettes.Length; v++) Draw(category, v, Palettes[v]);
     }
 
     static void Draw(string category, int variant, string[] p)
@@ -131,6 +134,13 @@ static class Library
                     for (var i = 0; i < 90; i++) Circle(rnd.Next(1920), 650 + rnd.Next(250), 40 + rnd.Next(110), "#FFFFFF", .16);
                     for (var i = 0; i < 160; i++) dc.DrawEllipse(Fill("#FFC1D9", .9), null, new Point(rnd.Next(1920), rnd.Next(1080)), 11, 5);
                     Hills(900, 80, "#120A18", 1);
+                    break;
+                case "Неон":
+                    for (var i = 0; i <= 12; i++) { Line(i * 160, 540, i * 320 - 960, 1080, p[1], 3); Line(0, 540 + i * i * 4, 1920, 540 + i * i * 4, p[1], 2); }
+                    for (var i = 1; i < 9; i++) Circle(960, 420, i * 30, p[2], .12);
+                    break;
+                case "Градиенты":
+                    for (var i = 0; i < 6; i++) Circle(rnd.Next(1920), rnd.Next(1080), 250 + rnd.Next(400), p[1 + i % 2], .3);
                     break;
                 default:
                     for (var i = 0; i < 7; i++) Hills(200 + i * 110, 260, p[1 + i % 2], .28);

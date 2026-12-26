@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 namespace SlipiControl;
 
-public record ProcRow(int Id, string Name, double Cpu, double Ram, string Publisher, bool Protected)
+public record ProcRow(int Id, string Name, double Cpu, double Ram, string Publisher, bool Protected, string Exe)
 {
+    public ImageSource Icon => Icons.Get(Exe);
     public string CpuLabel => $"{Cpu:0.0}%";
     public string RamLabel => $"{Ram:0} МБ";
 }
@@ -34,9 +36,10 @@ public partial class MainViewModel
             var cpu = before.TryGetValue(p.Id, out var old)
                 ? Math.Max(0, (CpuTime(p) - old).TotalMilliseconds / watch.Elapsed.TotalMilliseconds / Environment.ProcessorCount * 100) : 0;
             var publisher = "—";
-            try { publisher = p.MainModule.FileVersionInfo.CompanyName ?? "—"; } catch { }
+            var exe = Icons.PathOf(p.Id);
+            try { publisher = FileVersionInfo.GetVersionInfo(exe).CompanyName ?? "—"; } catch { }
             rows.Add(new ProcRow(p.Id, p.ProcessName, cpu, p.WorkingSet64 / 1048576.0, publisher,
-                p.SessionId == 0 || p.Id == Environment.ProcessId || system.Contains(p.ProcessName)));
+                p.SessionId == 0 || p.Id == Environment.ProcessId || system.Contains(p.ProcessName), exe));
         }
         return rows.OrderByDescending(r => r.Cpu).ThenByDescending(r => r.Ram).ToList();
     }

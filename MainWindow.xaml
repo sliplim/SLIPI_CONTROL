@@ -45,7 +45,8 @@
       </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border></Grid></ScrollViewer></TabItem>
 <TabItem Tag="&#xE945;" Header="Оптимизация">
     <DockPanel>
-     <TextBlock DockPanel.Dock="Top" Text="Зелёный переключатель: функция Windows отключена. Выключите, чтобы вернуть." TextWrapping="Wrap" Margin="0,0,0,10"/>
+     <WrapPanel DockPanel.Dock="Top"><Button Content="&#xE945;  Применить всё" Command="{Binding ApplyAll}"/><Button Content="&#xE7A7;  Вернуть всё" Command="{Binding RevertAll}"/><Button Content="&#xEC4A;  Высокая производительность" Tag="cmd.exe;/c powercfg /setactive SCHEME_MIN || pause;" Click="Run"/><Button Content="&#xE83F;  Сбалансированный план" Tag="cmd.exe;/c powercfg /setactive SCHEME_BALANCED || pause;" Click="Run"/><Button Content="&#xE774;  Очистить кэш DNS" Tag="cmd.exe;/k ipconfig /flushdns;" Click="Run"/><Button Content="&#xE90F;  Проверить системные файлы" Tag="cmd.exe;/k sfc /scannow;runas" Click="Run"/><Button Content="&#xE74D;  Очистить компоненты Windows" Tag="cmd.exe;/k dism /online /cleanup-image /startcomponentcleanup;runas" Click="Run"/><Button Content="&#xEDA2;  Оптимизировать диски" Tag="dfrgui.exe;;" Click="Run"/></WrapPanel>
+     <TextBlock DockPanel.Dock="Top" Text="Зелёный переключатель: настройка применена. Выключите, чтобы вернуть." TextWrapping="Wrap" Margin="0,0,0,10"/>
      <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding Tweaks}"><ItemsControl.ItemTemplate><DataTemplate>
       <Border Style="{StaticResource Card}"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Off}">
        <StackPanel><TextBlock Text="{Binding Title}" FontSize="15"/><TextBlock Text="{Binding About}" Opacity="0.6" TextWrapping="Wrap"/></StackPanel>
@@ -69,7 +70,7 @@
      <ListBox ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
       <ListBox.ItemTemplate><DataTemplate>
        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="80"/><ColumnDefinition Width="100"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
-        <TextBlock Text="{Binding Name}"/><TextBlock Grid.Column="1" Text="{Binding CpuLabel}"/>
+        <StackPanel Orientation="Horizontal"><Image Source="{Binding Icon}" Width="18" Height="18" Margin="0,0,8,0"/><TextBlock Text="{Binding Name}"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding CpuLabel}"/>
         <TextBlock Grid.Column="2" Text="{Binding RamLabel}"/><TextBlock Grid.Column="3" Text="{Binding Publisher}" Opacity="0.6"/>
        </Grid>
       </DataTemplate></ListBox.ItemTemplate>
@@ -103,11 +104,28 @@
      </ListBox>
     </DockPanel>
    </TabItem>
-<TabItem Tag="&#xE7E8;" Header="Автозагрузка">
+<TabItem Tag="&#xE71D;" Header="Программы">
+    <DockPanel>
+     <WrapPanel DockPanel.Dock="Top">
+      <TextBox Text="{Binding AppSearch, UpdateSourceTrigger=PropertyChanged}" ToolTip="Поиск по названию" Width="260" Margin="0,0,8,10" Padding="8,7" Background="#2A2E36" Foreground="White" BorderThickness="0"/>
+      <Button Content="&#xE74D;  Удалить выбранную" Command="{Binding Uninstall}"/>
+     </WrapPanel>
+     <ListBox ItemsSource="{Binding InstalledApps}" SelectedItem="{Binding SelectedApp}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemTemplate><DataTemplate>
+       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal"><Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,10,0"/><TextBlock Text="{Binding Name}" VerticalAlignment="Center"/></StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding Publisher}" Opacity="0.6" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="2" Text="{Binding Size}" VerticalAlignment="Center"/>
+       </Grid>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+    </DockPanel>
+   </TabItem>
+   <TabItem Tag="&#xE7E8;" Header="Автозагрузка">
     <ListBox ItemsSource="{Binding Startup}">
      <ListBox.ItemTemplate><DataTemplate>
       <CheckBox IsChecked="{Binding Enabled}" IsEnabled="{Binding CanToggle}" Margin="0,7">
-       <TextBlock Text="{Binding Label}"/>
+       <StackPanel Orientation="Horizontal"><Image Source="{Binding Icon}" Width="28" Height="28" Margin="0,0,10,0"/><TextBlock Text="{Binding Label}"/></StackPanel>
       </CheckBox>
      </DataTemplate></ListBox.ItemTemplate>
     </ListBox>
@@ -123,6 +141,12 @@
       <WrapPanel><Button Content="&#xE73E;  Применить выбранные" Command="{Binding Apply}"/><Button Content="&#xE8B7;  Свой файл" Command="{Binding Pick}"/><Button Content="&#xE7A7;  Вернуть прежние" Command="{Binding Undo}"/><Button Content="&#xE8B1;  Случайные" Command="{Binding RandomPick}"/><Button Content="&#xE838;  Папка категории" Command="{Binding OpenLibrary}"/><Button Content="&#xE895;  Автосмена" Command="{Binding Rotate}"/><Button Content="&#xE714;  Живые обои (видео)" Command="{Binding Live}"/><Button Content="&#xE71A;  Остановить живые" Command="{Binding StopLive}"/></WrapPanel>
       <ListBox ItemsSource="{Binding Monitors}" SelectedIndex="{Binding Monitor}" ItemsPanel="{StaticResource Wrap}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,8"/>
       <WrapPanel><Button Content="&#xE7F4;  Только на выбранный монитор" Command="{Binding MonitorApply}"/><Button Content="&#xE706;  Светлая / тёмная тема" Command="{Binding Theme}"/></WrapPanel>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Text="&#xE713;  Проводник и панель задач" FontSize="16" Margin="0,0,0,8"/>
+      <ItemsControl ItemsSource="{Binding Customs}"><ItemsControl.ItemTemplate><DataTemplate>
+       <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Off}" Content="{Binding Title}" MaxWidth="460" HorizontalAlignment="Left" MinWidth="360"/>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
      </StackPanel></Border>
      <Border Style="{StaticResource Card}"><StackPanel>
       <TextBlock Text="&#xE8B0;  Курсоры" FontSize="16" Margin="0,0,0,8"/>

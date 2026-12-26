@@ -13,6 +13,7 @@ static class Native
         public uint Length, MemoryLoad;
         public ulong TotalPhys, AvailPhys, TotalPageFile, AvailPageFile, TotalVirtual, AvailVirtual, AvailExtendedVirtual;
     }
+    [DllImport("shell32.dll")] public static extern void SHChangeNotify(int id, uint flags, nint a, nint b);
     [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX s);
     [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -117,6 +118,7 @@ static class CleanupService
 public class StartupItem(string name, string command, string location, string kind, bool canToggle, bool enabled)
 {
     public string Name => name;
+    public System.Windows.Media.ImageSource Icon => Icons.Get(StartupService.ExePath(command));
     public string Kind => kind;
     public bool CanToggle => canToggle;
     public bool Enabled
@@ -169,6 +171,14 @@ static class StartupService
         data[0] = (byte)(on ? 2 : 3);
         if (!on) BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(data, 4);
         key.SetValue(item.Name, data, RegistryValueKind.Binary);
+    }
+
+    public static string ExePath(string command)
+    {
+        var s = Environment.ExpandEnvironmentVariables(command);
+        if (s.StartsWith('"')) return s.Split('"')[1];
+        var end = s.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+        return end < 0 ? s : s[..(end + 4)];
     }
 
     public static string Publisher(string command)

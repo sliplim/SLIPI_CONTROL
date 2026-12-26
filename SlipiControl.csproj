@@ -7,6 +7,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>SLIPI_CONTROL</AssemblyName>
     <RootNamespace>SlipiControl</RootNamespace>
+    <Company>SLIPI CONTROL</Company>
     <Product>SLIPI CONTROL</Product>
     <AssemblyTitle>SLIPI CONTROL</AssemblyTitle>
     <Version>0.1.0</Version>

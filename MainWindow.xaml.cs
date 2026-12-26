@@ -23,6 +23,12 @@ public partial class MainWindow : Window
     void Go(object s, RoutedEventArgs e) => Tabs.SelectedItem =
         Tabs.Items.Cast<System.Windows.Controls.TabItem>().First(t => (string)t.Header == (string)((FrameworkElement)s).Tag);
     void Info(object s, RoutedEventArgs e) => MessageBox.Show(((MainViewModel)DataContext).Hardware, "SLIPI CONTROL");
+    void Run(object s, RoutedEventArgs e)
+    {
+        var part = ((string)((FrameworkElement)s).Tag).Split(';');   // файл; аргументы; runas
+        if (MessageBox.Show("Выполнить действие?", "SLIPI CONTROL", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        Process.Start(new ProcessStartInfo(part[0], part[1]) { UseShellExecute = true, Verb = part[2] });
+    }
     void Shut(object s, RoutedEventArgs e) => Close();
     void Open(object s, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo((string)((FrameworkElement)s).Tag) { UseShellExecute = true });
