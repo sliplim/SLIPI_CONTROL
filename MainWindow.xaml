@@ -1,0 +1,103 @@
+<Window x:Class="SlipiControl.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="SLIPI CONTROL" Icon="slipi.ico" Width="1000" Height="700" MinWidth="820" MinHeight="560"
+ Foreground="{StaticResource Fg}" WindowStartupLocation="CenterScreen">
+ <Window.Background>
+  <LinearGradientBrush EndPoint="1,1"><GradientStop Color="#0B0C0E"/><GradientStop Color="#1D2027" Offset="1"/></LinearGradientBrush>
+ </Window.Background>
+ <DockPanel Margin="16">
+  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,16">
+   <Border Background="#16181C" CornerRadius="7" Width="28" Height="28">
+    <Polyline Points="20,8 9,8 9,14 19,14 19,20 8,20" Stroke="{StaticResource Accent}" StrokeThickness="3"/>
+   </Border>
+   <TextBlock Text="SLIPI CONTROL" FontSize="20" FontWeight="Bold" Margin="10,0"/>
+  </StackPanel>
+  <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Opacity="0.7" Margin="0,8,0,0" TextWrapping="Wrap"/>
+  <TabControl TabStripPlacement="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Fg}">
+   <TabItem Header="Обзор">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel>
+      <Border Style="{StaticResource Card}"><TextBlock Text="{Binding Health}" TextWrapping="Wrap"/></Border>
+      <Border Style="{StaticResource Card}"><TextBlock Text="{Binding Hardware}" TextWrapping="Wrap" LineHeight="23"/></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+       <TextBlock Text="{Binding CpuText}" FontSize="17" Margin="0,0,0,8"/>
+       <ItemsControl ItemsSource="{Binding CpuHistory}" Style="{StaticResource Graph}"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+       <TextBlock Text="{Binding RamText}" FontSize="17" Margin="0,0,0,8"/>
+       <ItemsControl ItemsSource="{Binding RamHistory}" Style="{StaticResource Graph}"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Card}"><TextBlock Text="{Binding Summary}" TextWrapping="Wrap" LineHeight="23"/></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem Header="Мониторинг">
+    <DockPanel>
+     <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Content="Перезапустить от администратора" Command="{Binding Admin}"/>
+     <ScrollViewer><TextBlock Text="{Binding SensorText}"/></ScrollViewer>
+    </DockPanel>
+   </TabItem>
+   <TabItem Header="Крупные файлы">
+    <DockPanel>
+     <WrapPanel DockPanel.Dock="Top">
+      <Button Content="Найти в Загрузках" Command="{Binding FindBig}"/>
+      <Button Content="Отмеченные в корзину" Command="{Binding RecycleBig}"/>
+      <Button Content="Очистить корзину" Command="{Binding EmptyBin}"/>
+     </WrapPanel>
+     <ListBox ItemsSource="{Binding BigFiles}">
+      <ListBox.ItemTemplate><DataTemplate>
+       <CheckBox IsChecked="{Binding Selected}"><TextBlock Text="{Binding Label}"/></CheckBox>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+    </DockPanel>
+   </TabItem>
+   <TabItem Header="Очистка">
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+      <Button Content="Найти временные файлы" Command="{Binding Scan}"/>
+      <Button Content="Удалить отмеченные" Command="{Binding Clean}"/>
+     </StackPanel>
+     <ListBox ItemsSource="{Binding Files}">
+      <ListBox.ItemTemplate><DataTemplate>
+       <CheckBox IsChecked="{Binding Selected}"><TextBlock Text="{Binding Label}"/></CheckBox>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+    </DockPanel>
+   </TabItem>
+   <TabItem Header="Автозагрузка">
+    <ListBox ItemsSource="{Binding Startup}">
+     <ListBox.ItemTemplate><DataTemplate>
+      <CheckBox IsChecked="{Binding Enabled}" IsEnabled="{Binding CanToggle}" Margin="0,7">
+       <TextBlock Text="{Binding Label}"/>
+      </CheckBox>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+   </TabItem>
+   <TabItem Header="Персонализация">
+    <DockPanel>
+     <WrapPanel DockPanel.Dock="Top">
+      <Button Content="Выбрать обои" Command="{Binding Pick}"/>
+      <Button Content="Применить обои" Command="{Binding Apply}"/>
+      <Button Content="Вернуть прежние" Command="{Binding Undo}"/>
+      <Button Content="Светлая / тёмная тема Windows" Command="{Binding Theme}"/>
+     </WrapPanel>
+     <WrapPanel DockPanel.Dock="Top">
+      <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" Width="140" Margin="0,0,8,10"/>
+      <Button Content="Случайная картинка" Command="{Binding RandomPick}"/>
+      <Button Content="Папка категории" Command="{Binding OpenLibrary}"/>
+      <Button Content="Автосмена вкл/выкл" Command="{Binding Rotate}"/>
+      <ComboBox ItemsSource="{Binding Monitors}" SelectedIndex="{Binding Monitor}" Width="120" Margin="0,0,8,10"/>
+      <Button Content="На этот монитор" Command="{Binding MonitorApply}"/>
+      <Button Content="Живые обои" Command="{Binding Live}"/>
+      <Button Content="Остановить живые" Command="{Binding StopLive}"/>
+      <ComboBox ItemsSource="{Binding CursorSchemes}" DisplayMemberPath="Key" SelectedValuePath="Value" SelectedValue="{Binding CursorScheme}" Width="160" Margin="0,0,8,10"/>
+      <Button Content="Применить курсор" Command="{Binding CursorApply}"/>
+      <Button Content="Вернуть курсор" Command="{Binding CursorRestore}"/>
+     </WrapPanel>
+     <Border Style="{StaticResource Card}"><Image Source="{Binding Preview}"/></Border>
+    </DockPanel>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>
