@@ -28,11 +28,12 @@ public partial class MainWindow
 
         string last = null;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += (_, _) =>
+        timer.Tick += async (_, _) =>
         {
             var vm = (MainViewModel)DataContext;
             vm.Record();
             vm.CheckGame();
+            if (widget != null) await vm.PingOnce();
             if (vm.EyeBreak()) tray.ShowBalloonTip(8000, "SLIPI CONTROL", "Отдых для глаз: посмотрите вдаль 20 секунд.", Forms.ToolTipIcon.Info);
             if (vm.QuietTime()) tray.ShowBalloonTip(5000, "SLIPI CONTROL", "Вы отошли: хорошее время для очистки и обновлений.", Forms.ToolTipIcon.Info);
             var alert = vm.Alert();

@@ -3,12 +3,12 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" ShutdownMode="OnMainWindowClose" StartupUri="MainWindow.xaml">
  <Application.Resources>
   <SolidColorBrush x:Key="Fg" Color="#E8E9EB"/>
-  <SolidColorBrush x:Key="Accent" Color="#4C8DFF"/>
+  <SolidColorBrush x:Key="Accent" Color="#8B5CF6"/>
   <Style x:Key="Card" TargetType="Border">
-   <Setter Property="Background" Value="#131418"/>
-   <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+   <Setter Property="Background" Value="#1C1926"/>
+   <Setter Property="BorderBrush" Value="#2C2739"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="CornerRadius" Value="14"/>
+   <Setter Property="CornerRadius" Value="16"/>
    <Setter Property="Padding" Value="16"/>
    <Setter Property="Margin" Value="0,0,0,12"/>
   </Style>
@@ -23,7 +23,7 @@
   </Style>
   <Style TargetType="Button">
    <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-   <Setter Property="Background" Value="#2A2E36"/>
+   <Setter Property="Background" Value="#27232F"/>
    <Setter Property="Margin" Value="0,0,8,10"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="Button">
@@ -38,17 +38,18 @@
    </Setter.Value></Setter>
   </Style>
   <Style TargetType="TabItem">
-   <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+   <Setter Property="Foreground" Value="#8F899E"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="TabItem">
-     <Border x:Name="b" Background="Transparent" CornerRadius="10" Padding="16,10" Margin="0,0,14,6">
-      <StackPanel Orientation="Horizontal">
-       <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="30" VerticalAlignment="Center"/>
-       <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+     <Border x:Name="b" Background="Transparent" CornerRadius="12" Width="96" Height="45" Margin="0,0,14,2">
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" HorizontalAlignment="Center"/>
+       <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center"/>
       </StackPanel>
      </Border>
      <ControlTemplate.Triggers>
-      <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#22FFFFFF"/></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#D9D4E6"/></Trigger>
+      <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="White"/><Setter TargetName="b" Property="Background" Value="#2A2340"/></Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value></Setter>
@@ -81,14 +82,14 @@
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="CheckBox">
      <DockPanel Background="Transparent">
-      <Border x:Name="t" DockPanel.Dock="Right" Width="38" Height="20" CornerRadius="10" Background="#3A3D45" Margin="10,0,0,0" VerticalAlignment="Center">
+      <Border x:Name="t" DockPanel.Dock="Right" Width="38" Height="20" CornerRadius="10" Background="#3B364A" Margin="10,0,0,0" VerticalAlignment="Center">
        <Ellipse x:Name="k" Width="14" Height="14" Fill="White" HorizontalAlignment="Left" Margin="3,0"/>
       </Border>
       <ContentPresenter VerticalAlignment="Center"/>
      </DockPanel>
      <ControlTemplate.Triggers>
       <Trigger Property="IsChecked" Value="True">
-       <Setter TargetName="t" Property="Background" Value="#1FBF8F"/>
+       <Setter TargetName="t" Property="Background" Value="#7C3AED"/>
        <Setter TargetName="k" Property="HorizontalAlignment" Value="Right"/>
       </Trigger>
       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="k" Property="Fill" Value="{StaticResource Accent}"/></Trigger>
@@ -101,7 +102,7 @@
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="ScrollBar">
      <Track x:Name="PART_Track" IsDirectionReversed="True">
-      <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#3A3D45"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#3B364A"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
      </Track>
      <ControlTemplate.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate>

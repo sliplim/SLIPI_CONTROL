@@ -30,7 +30,7 @@ public class Ring : FrameworkElement
             c.ArcTo(new Point(center.X + r * Math.Sin(angle), center.Y - r * Math.Cos(angle)), new Size(r, r), 0,
                 angle > Math.PI, SweepDirection.Clockwise, true, false);
         }
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromRgb(110, 190, 255)), 5), arc);
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromRgb(167, 139, 250)), 5), arc);
         var text = new FormattedText(Text ?? "", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
             new Typeface("Segoe UI"), 18, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         dc.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));

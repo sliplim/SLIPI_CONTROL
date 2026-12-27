@@ -11,11 +11,11 @@ public partial class MainViewModel
 {
     public string Output { get; private set; } = "Выберите действие. Наведите на кнопку, чтобы узнать, что она делает.";
     string game = ReadData("game.txt");
-    public string Game { get => game; set { game = value.Trim(); File.WriteAllText(Data("game.txt"), game); } }
+    public string Game { get => game; set { game = value.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase); File.WriteAllText(Data("game.txt"), game); } }
     bool gaming;
     static string Data(string name) => Path.Combine(App.DataDir, name);
     static string ReadData(string name) => File.Exists(Data(name)) ? File.ReadAllText(Data(name)) : "";
-    public string WidgetText => $"CPU {CpuRing}   ОЗУ {RamLoad:0}%   GPU {GpuRing}";
+    public string WidgetText => $"CPU {CpuRing}   ОЗУ {RamLoad:0}%   GPU {GpuRing}{pingText}";
     public string Alert() => tempCpu > 90 || tempGpu > 85 ? "Высокая температура компонентов"
         : RamLoad > 90 ? "Оперативная память почти заполнена" : DiskLoad > 90 ? "Заканчивается место на дисках" : null;
 

@@ -59,8 +59,8 @@ public class Graph : FrameworkElement
                 c.LineTo(new Point(i * w / (Values.Count - 1), 4 + h - h * Values[i] / 100), true, true);
             c.LineTo(new Point(w, 4 + h), false, false);
         }
-        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(45, 76, 141, 255)),
-            new Pen(new SolidColorBrush(Color.FromRgb(76, 141, 255)), 1.5), shape);
+        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(45, 139, 92, 246)),
+            new Pen(new SolidColorBrush(Color.FromRgb(139, 92, 246)), 1.5), shape);
     }
 }
 
