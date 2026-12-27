@@ -66,6 +66,7 @@ public partial class MainViewModel : INotifyPropertyChanged
             var deleted = await Task.Run(() => CleanupService.Delete(chosen));
             Files = new();
             Notify(nameof(Files));
+            Log($"очистка: удалено файлов {deleted}");
             Say($"Удалено {deleted} из {chosen.Count}. Занятые и недоступные файлы пропущены.");
         });
         Pick = new Command(() =>

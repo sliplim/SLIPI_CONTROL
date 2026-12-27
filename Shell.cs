@@ -9,6 +9,7 @@ namespace SlipiControl;
 public partial class MainWindow
 {
     Window widget;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterHotKey(nint hwnd, int id, uint modifiers, uint key);
 
     void InitTray()
     {
@@ -30,12 +31,28 @@ public partial class MainWindow
         timer.Tick += (_, _) =>
         {
             var vm = (MainViewModel)DataContext;
+            vm.Record();
             vm.CheckGame();
             var alert = vm.Alert();
             if (alert != null && alert != last) tray.ShowBalloonTip(5000, "SLIPI CONTROL", alert, Forms.ToolTipIcon.Warning);
             last = alert;
         };
         timer.Start();
+        _ = Task.Run(MainViewModel.SaveState);
+        SourceInitialized += (_, _) =>
+        {
+            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            System.Windows.Interop.HwndSource.FromHwnd(handle).AddHook((nint h, int message, nint w, nint l, ref bool handled) =>
+            {
+                if (message == 0x0312)
+                {
+                    ((MainViewModel)DataContext).Hotkey();
+                    tray.ShowBalloonTip(5000, "SLIPI CONTROL", "Разбор последней минуты готов: «Центр ПК».", Forms.ToolTipIcon.Info);
+                }
+                return 0;
+            });
+            RegisterHotKey(handle, 1, 3, 0x42);   // Ctrl+Alt+B
+        };
         Loaded += async (_, _) => await ((MainViewModel)DataContext).CheckUpdate(false);
     }
 

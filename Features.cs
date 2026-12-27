@@ -33,6 +33,13 @@ public partial class MainViewModel
                 "net" => await Task.Run(CheckNetwork),
                 "snap" => Snapshot(),
                 "report" => Report(await Task.Run(AboutPc)),
+                "box" => BlackBox(),
+                "session" => File.Exists(Data("session.txt")) ? ReadData("session.txt")
+                    : "Отчёта ещё нет. Впишите имя процесса игры ниже, поиграйте и закройте игру (SLIPI CONTROL должна работать).",
+                "changes" => await Task.Run(Changes),
+                "forecast" => Forecast(),
+                "passport" => Passport(),
+                "diary" => Diary(),
                 _ => Profile(action)
             };
         }
@@ -46,6 +53,7 @@ public partial class MainViewModel
         var running = Process.GetProcessesByName(game).Length > 0;
         if (running == gaming) return;
         gaming = running;
+        Session(running);
         Say(Profile(running ? "game" : "work"));
     }
 
@@ -178,7 +186,7 @@ public partial class MainViewModel
         var m = SystemService.Memory();
         File.AppendAllText(Data("snapshots.txt"),
             $"{DateTime.Now:g}: процессов {Process.GetProcesses().Length}, занято ОЗУ {(m.TotalPhys - m.AvailPhys) / 1073741824.0:0.0} ГБ\n");
-        return "Замеры (сравните до и после настройки):\n" + ReadData("snapshots.txt") + "\nИстория изменений:\n" + ReadData("history.txt");
+        return "Замеры (сравните до и после настройки):\n" + ReadData("snapshots.txt") + "\nИстория изменений:\n" + ReadData("diary.txt");
     }
 
     string Report(string about)

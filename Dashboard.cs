@@ -75,7 +75,7 @@ public class Tweak(string title, string about, string service, (string Key, stri
             try
             {
                 Apply(value);
-                System.IO.File.AppendAllText(System.IO.Path.Combine(App.DataDir, "history.txt"),
+                System.IO.File.AppendAllText(System.IO.Path.Combine(App.DataDir, "diary.txt"),
                     $"{DateTime.Now:g}: {title}: {(value ? "применено" : "возвращено")}\n");
             }
             catch (Exception e) { MessageBox.Show("Не удалось изменить: " + e.Message, "SLIPI CONTROL"); }
