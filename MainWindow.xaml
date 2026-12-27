@@ -43,17 +43,19 @@
 <Border Style="{StaticResource Card}" Grid.Row="2" Grid.Column="3" Grid.ColumnSpan="1" Margin="0,0,10,10"><StackPanel><TextBlock Text="Быстрое отключение" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/><ItemsControl ItemsSource="{Binding QuickTweaks}"><ItemsControl.ItemTemplate><DataTemplate>
        <CheckBox ToolTip="{Binding Help}" Style="{StaticResource Switch}" IsChecked="{Binding Off}"><TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontSize="11"/></CheckBox>
       </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border></Grid></ScrollViewer></TabItem>
-<TabItem Tag="&#xE946;" Header="Центр ПК">
+<TabItem Tag="&#xE946;" Header="Центр ПК"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Центр ПК" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <DockPanel>
-     <WrapPanel DockPanel.Dock="Top"><Button Content="&#xE7F4;  Мой компьютер" Tag="pc" Click="Act" ToolTip="Память, BIOS, драйверы, устройства с ошибками и проверка настроек"/><Button Content="&#xE7BA;  Журнал проблем" Tag="log" Click="Act" ToolTip="Синие экраны, вылеты программ, время загрузки"/><Button Content="&#xEDA2;  Карта диска" Tag="map" Click="Act" ToolTip="Самые большие папки на каждом диске"/><Button Content="&#xE8C8;  Дубликаты" Tag="dup" Click="Act" ToolTip="Одинаковые файлы в Загрузках, без удаления"/><Button Content="&#xE839;  Проверить сеть" Tag="net" Click="Act" ToolTip="Пинг, потери пакетов и адаптеры"/><Button Content="&#xE9D9;  Замер и история" Tag="snap" Click="Act" ToolTip="Сохраняет число процессов и занятую память, показывает изменения"/><Button Content="&#xE8A5;  Отчёт HTML" Tag="report" Click="Act" ToolTip="Сохраняет отчёт о ПК и открывает его в браузере"/><Button Content="&#xE7FC;  Профиль «Игры»" Tag="game" Click="Act" ToolTip="Высокая производительность и без записи игр"/><Button Content="&#xE821;  Профиль «Работа»" Tag="work" Click="Act" ToolTip="Сбалансированный план питания"/><Button Content="&#xE708;  Профиль «Тихий»" Tag="quiet" Click="Act" ToolTip="Экономия энергии, меньше шума"/><Button Content="&#xE73F;  Мини-виджет" Tag="widget" Click="Act" ToolTip="Маленькое окно с загрузкой поверх других окон"/><Button Content="&#xE81C;  Чёрный ящик" Tag="box" Click="Act" ToolTip="Разбор последней минуты. Горячая клавиша Ctrl+Alt+B"/><Button Content="&#xE7FC;  Отчёт после игры" Tag="session" Click="Act" ToolTip="Нагрузка и температуры за последнюю игровую сессию"/><Button Content="&#xE72C;  Что изменилось?" Tag="changes" Click="Act" ToolTip="Новые и удалённые программы, драйверы и автозагрузка за неделю"/><Button Content="&#xE9D2;  Прогноз" Tag="forecast" Click="Act" ToolTip="Когда закончится место и не растёт ли температура видеокарты"/><Button Content="&#xE8D4;  Паспорт ПК" Tag="passport" Click="Act" ToolTip="Картинка с железом и коротким тестом процессора"/><Button Content="&#xE787;  Дневник" Tag="diary" Click="Act" ToolTip="Что и когда происходило с компьютером"/><Button Content="&#xE896;  Обновления программ" Tag="cmd.exe;/k winget upgrade;" Click="Run" ToolTip="Показывает, какие программы можно обновить через winget"/><Button Content="&#xE7A7;  Точка восстановления" Tag="powershell.exe;-NoExit -Command Checkpoint-Computer -Description SLIPI;runas" Click="Run" ToolTip="Создаёт точку восстановления Windows, если защита системы включена"/><Button Content="&#xE895;  Проверить обновление" Tag="update" Click="Act" ToolTip="Скачивает и устанавливает новую версию SLIPI CONTROL"/></WrapPanel>
+     <WrapPanel DockPanel.Dock="Top"><Button Content="&#xE7F4;  Мой компьютер" Tag="pc" Click="Act" ToolTip="Память, BIOS, драйверы, устройства с ошибками и проверка настроек"/><Button Content="&#xE7BA;  Журнал проблем" Tag="log" Click="Act" ToolTip="Синие экраны, вылеты программ, время загрузки"/><Button Content="&#xEDA2;  Карта диска" Tag="map" Click="Act" ToolTip="Самые большие папки на каждом диске"/><Button Content="&#xE8C8;  Дубликаты" Tag="dup" Click="Act" ToolTip="Одинаковые файлы в Загрузках, без удаления"/><Button Content="&#xE839;  Проверить сеть" Tag="net" Click="Act" ToolTip="Пинг, потери пакетов и адаптеры"/><Button Content="&#xE9D9;  Замер и история" Tag="snap" Click="Act" ToolTip="Сохраняет число процессов и занятую память, показывает изменения"/><Button Content="&#xE8A5;  Отчёт HTML" Tag="report" Click="Act" ToolTip="Сохраняет отчёт о ПК и открывает его в браузере"/><Button Content="&#xE7FC;  Профиль «Игры»" Tag="game" Click="Act" ToolTip="Высокая производительность и без записи игр"/><Button Content="&#xE821;  Профиль «Работа»" Tag="work" Click="Act" ToolTip="Сбалансированный план питания"/><Button Content="&#xE708;  Профиль «Тихий»" Tag="quiet" Click="Act" ToolTip="Экономия энергии, меньше шума"/><Button Content="&#xE73F;  Мини-виджет" Tag="widget" Click="Act" ToolTip="Маленькое окно с загрузкой поверх других окон"/><Button Content="&#xE81C;  Чёрный ящик" Tag="box" Click="Act" ToolTip="Разбор последней минуты. Горячая клавиша Ctrl+Alt+B"/><Button Content="&#xE7FC;  Отчёт после игры" Tag="session" Click="Act" ToolTip="Нагрузка и температуры за последнюю игровую сессию"/><Button Content="&#xE72C;  Что изменилось?" Tag="changes" Click="Act" ToolTip="Новые и удалённые программы, драйверы и автозагрузка за неделю"/><Button Content="&#xE9D2;  Прогноз" Tag="forecast" Click="Act" ToolTip="Когда закончится место и не растёт ли температура видеокарты"/><Button Content="&#xE8D4;  Паспорт ПК" Tag="passport" Click="Act" ToolTip="Картинка с железом и коротким тестом процессора"/><Button Content="&#xE787;  Дневник" Tag="diary" Click="Act" ToolTip="Что и когда происходило с компьютером"/><Button Content="&#xE95E;  Здоровье 0–100" Tag="score" Click="Act" ToolTip="Балл и список, за что он снижен"/><Button Content="&#xE950;  Советник по апгрейду" Tag="upgrade" Click="Act" ToolTip="Что чаще упирается в предел по записям чёрного ящика"/><Button Content="&#xE7FC;  Карточки игр" Tag="games" Click="Act" ToolTip="Время в играх, температуры и сессии"/><Button Content="&#xEC4A;  Тест скорости" Tag="speed" Click="Act" ToolTip="Скачивает 25 МБ и измеряет скорость"/><Button Content="&#xE81C;  Сломалось после даты" Tag="after" Click="Act" ToolTip="Что изменилось начиная с даты из поля ниже"/><Button Content="&#xE896;  Обновления программ" Tag="cmd.exe;/k winget upgrade;" Click="Run" ToolTip="Показывает, какие программы можно обновить через winget"/><Button Content="&#xE7A7;  Точка восстановления" Tag="powershell.exe;-NoExit -Command Checkpoint-Computer -Description SLIPI;runas" Click="Run" ToolTip="Создаёт точку восстановления Windows, если защита системы включена"/><Button Content="&#xE895;  Проверить обновление" Tag="update" Click="Act" ToolTip="Скачивает и устанавливает новую версию SLIPI CONTROL"/></WrapPanel>
      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <TextBlock Text="Проблемы начались:  " VerticalAlignment="Center"/>
+      <TextBox Text="{Binding Since, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,16,0" Padding="6,4" Background="#2A2E36" Foreground="White" BorderThickness="0"/>
       <TextBlock Text="Игра для автопрофиля (имя процесса без .exe):  " VerticalAlignment="Center"/>
       <TextBox Text="{Binding Game, UpdateSourceTrigger=LostFocus}" Width="220" Padding="6,4" Background="#2A2E36" Foreground="White" BorderThickness="0"/>
      </WrapPanel>
      <TextBox Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="Transparent" Foreground="#E8E9EB" BorderThickness="0"/>
     </DockPanel>
-   </TabItem>
-   <TabItem Tag="&#xE945;" Header="Оптимизация">
+   </DockPanel></Border></TabItem>
+   <TabItem Tag="&#xE945;" Header="Оптимизация"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Оптимизация" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <DockPanel>
      <WrapPanel DockPanel.Dock="Top"><Button Content="&#xE945;  Применить всё" ToolTip="Включает все настройки, не требующие прав администратора" Command="{Binding ApplyAll}"/><Button Content="&#xE7A7;  Вернуть всё" ToolTip="Отменяет применённые настройки без прав администратора" Command="{Binding RevertAll}"/><Button Content="&#xEC4A;  Высокая производительность" ToolTip="План питания без энергосбережения процессора" Tag="cmd.exe;/c powercfg /setactive SCHEME_MIN || pause;" Click="Run"/><Button Content="&#xE83F;  Сбалансированный план" ToolTip="Стандартный план питания Windows" Tag="cmd.exe;/c powercfg /setactive SCHEME_BALANCED || pause;" Click="Run"/><Button Content="&#xE774;  Очистить кэш DNS" ToolTip="Помогает, если сайты не открываются после смены сети" Tag="cmd.exe;/k ipconfig /flushdns;" Click="Run"/><Button Content="&#xE90F;  Проверить системные файлы" ToolTip="sfc /scannow: ищет и чинит повреждённые файлы Windows" Tag="cmd.exe;/k sfc /scannow;runas" Click="Run"/><Button Content="&#xE74D;  Очистить компоненты Windows" ToolTip="Удаляет старые версии компонентов обновлений" Tag="cmd.exe;/k dism /online /cleanup-image /startcomponentcleanup;runas" Click="Run"/><Button Content="&#xEDA2;  Оптимизировать диски" ToolTip="TRIM для SSD и дефрагментация HDD" Tag="dfrgui.exe;;" Click="Run"/></WrapPanel>
      <TextBlock DockPanel.Dock="Top" Text="Зелёный переключатель: настройка применена. Выключите, чтобы вернуть." TextWrapping="Wrap" Margin="0,0,0,10"/>
@@ -63,14 +65,14 @@
       </CheckBox></Border>
      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
     </DockPanel>
-   </TabItem>
-<TabItem Tag="&#xE9D9;" Header="Мониторинг">
+   </DockPanel></Border></TabItem>
+<TabItem Tag="&#xE9D9;" Header="Мониторинг"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Мониторинг" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <DockPanel>
      <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Content="Перезапустить от администратора" Command="{Binding Admin}"/>
      <ScrollViewer><StackPanel><TextBlock Text="{Binding CpuText}" Margin="0,8,0,4"/><l:Graph Values="{Binding CpuHistory}" Height="100"/><TextBlock Text="{Binding RamText}" Margin="0,8,0,4"/><l:Graph Values="{Binding RamHistory}" Height="100"/><TextBlock Text="{Binding GpuText}" Margin="0,8,0,4"/><l:Graph Values="{Binding GpuHistory}" Height="100"/><TextBlock Text="{Binding Summary}" Margin="0,10,0,0"/><TextBlock Text="{Binding SensorText}"/></StackPanel></ScrollViewer>
     </DockPanel>
-   </TabItem>
-<TabItem Tag="&#xE9F5;" Header="Процессы">
+   </DockPanel></Border></TabItem>
+<TabItem Tag="&#xE9F5;" Header="Процессы"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Процессы" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <DockPanel>
      <WrapPanel DockPanel.Dock="Top">
       <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,8,10" Padding="8,7" Background="#2A2E36" Foreground="White" BorderThickness="0"/>
@@ -86,8 +88,8 @@
       </DataTemplate></ListBox.ItemTemplate>
      </ListBox>
     </DockPanel>
-   </TabItem>
-<TabItem Tag="&#xE74D;" Header="Очистка">
+   </DockPanel></Border></TabItem>
+<TabItem Tag="&#xE74D;" Header="Очистка"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Очистка" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <DockPanel>
      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
       <Button Content="Найти временные файлы" Command="{Binding Scan}"/>
@@ -99,8 +101,8 @@
       </DataTemplate></ListBox.ItemTemplate>
      </ListBox>
     </DockPanel>
-   </TabItem>
-<TabItem Tag="&#xE8B7;" Header="Крупные файлы">
+   </DockPanel></Border></TabItem>
+<TabItem Tag="&#xE8B7;" Header="Крупные файлы"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Крупные файлы" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <DockPanel>
      <WrapPanel DockPanel.Dock="Top">
       <Button Content="Найти в Загрузках" Command="{Binding FindBig}"/>
@@ -113,8 +115,8 @@
       </DataTemplate></ListBox.ItemTemplate>
      </ListBox>
     </DockPanel>
-   </TabItem>
-<TabItem Tag="&#xE71D;" Header="Программы">
+   </DockPanel></Border></TabItem>
+<TabItem Tag="&#xE71D;" Header="Программы"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Программы" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <DockPanel>
      <WrapPanel DockPanel.Dock="Top">
       <TextBox Text="{Binding AppSearch, UpdateSourceTrigger=PropertyChanged}" ToolTip="Поиск по названию" Width="260" Margin="0,0,8,10" Padding="8,7" Background="#2A2E36" Foreground="White" BorderThickness="0"/>
@@ -130,8 +132,8 @@
       </DataTemplate></ListBox.ItemTemplate>
      </ListBox>
     </DockPanel>
-   </TabItem>
-   <TabItem Tag="&#xE7E8;" Header="Автозагрузка">
+   </DockPanel></Border></TabItem>
+   <TabItem Tag="&#xE7E8;" Header="Автозагрузка"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Автозагрузка" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <ListBox ItemsSource="{Binding Startup}">
      <ListBox.ItemTemplate><DataTemplate>
       <CheckBox IsChecked="{Binding Enabled}" IsEnabled="{Binding CanToggle}" Margin="0,7">
@@ -139,8 +141,8 @@
       </CheckBox>
      </DataTemplate></ListBox.ItemTemplate>
     </ListBox>
-   </TabItem>
-<TabItem Tag="&#xE771;" Header="Персонализация">
+   </DockPanel></Border></TabItem>
+<TabItem Tag="&#xE771;" Header="Персонализация"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Персонализация" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
      <Border Style="{StaticResource Card}"><StackPanel>
       <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" ItemsPanel="{StaticResource Wrap}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,8"/>
@@ -164,8 +166,8 @@
       <WrapPanel><Button Content="&#xE73E;  Применить курсор" Command="{Binding CursorApply}"/><Button Content="&#xE7A7;  Вернуть курсор" Command="{Binding CursorRestore}"/></WrapPanel>
      </StackPanel></Border>
     </StackPanel></ScrollViewer>
-   </TabItem>
-<TabItem Tag="&#xE90F;" Header="Инструменты"><WrapPanel VerticalAlignment="Top"><Button Content="&#xE772;  Диспетчер устройств" Tag="devmgmt.msc" Click="Open" Width="260" Height="52"/><Button Content="&#xE9D9;  Диспетчер задач" Tag="taskmgr" Click="Open" Width="260" Height="52"/><Button Content="&#xEDA2;  Управление дисками" Tag="diskmgmt.msc" Click="Open" Width="260" Height="52"/><Button Content="&#xE7BA;  Просмотр событий" Tag="eventvwr.msc" Click="Open" Width="260" Height="52"/><Button Content="&#xE713;  Параметры Windows" Tag="ms-settings:" Click="Open" Width="260" Height="52"/><Button Content="&#xE895;  Центр обновления" Tag="ms-settings:windowsupdate" Click="Open" Width="260" Height="52"/><Button Content="&#xE9D2;  Монитор ресурсов" Tag="resmon" Click="Open" Width="260" Height="52"/><Button Content="&#xE946;  Сведения о системе" Tag="msinfo32" Click="Open" Width="260" Height="52"/><Button Content="&#xE7FC;  Диагностика DirectX" Tag="dxdiag" Click="Open" Width="260" Height="52"/><Button Content="&#xE71D;  Удаление программ" Tag="ms-settings:appsfeatures" Click="Open" Width="260" Height="52"/><Button Content="&#xE839;  Параметры сети" Tag="ms-settings:network" Click="Open" Width="260" Height="52"/></WrapPanel></TabItem>
+   </DockPanel></Border></TabItem>
+<TabItem Tag="&#xE90F;" Header="Инструменты"><Border Style="{StaticResource Card}" Margin="0"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Инструменты" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/><WrapPanel VerticalAlignment="Top"><Button Content="&#xE772;  Диспетчер устройств" Tag="devmgmt.msc" Click="Open" Width="260" Height="52"/><Button Content="&#xE9D9;  Диспетчер задач" Tag="taskmgr" Click="Open" Width="260" Height="52"/><Button Content="&#xEDA2;  Управление дисками" Tag="diskmgmt.msc" Click="Open" Width="260" Height="52"/><Button Content="&#xE7BA;  Просмотр событий" Tag="eventvwr.msc" Click="Open" Width="260" Height="52"/><Button Content="&#xE713;  Параметры Windows" Tag="ms-settings:" Click="Open" Width="260" Height="52"/><Button Content="&#xE895;  Центр обновления" Tag="ms-settings:windowsupdate" Click="Open" Width="260" Height="52"/><Button Content="&#xE9D2;  Монитор ресурсов" Tag="resmon" Click="Open" Width="260" Height="52"/><Button Content="&#xE946;  Сведения о системе" Tag="msinfo32" Click="Open" Width="260" Height="52"/><Button Content="&#xE7FC;  Диагностика DirectX" Tag="dxdiag" Click="Open" Width="260" Height="52"/><Button Content="&#xE71D;  Удаление программ" Tag="ms-settings:appsfeatures" Click="Open" Width="260" Height="52"/><Button Content="&#xE839;  Параметры сети" Tag="ms-settings:network" Click="Open" Width="260" Height="52"/></WrapPanel></DockPanel></Border></TabItem>
    </TabControl>
   </DockPanel>
  </Grid>

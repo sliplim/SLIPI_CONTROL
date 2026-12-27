@@ -84,6 +84,8 @@ public partial class MainViewModel
         File.WriteAllText(Data("session.txt"), $"Игра {game}, {sessionStart:g}, {minutes:0} мин\n\n"
             + Summarize(box.Where(x => x.Time >= sessionStart).ToList()));
         Log($"игра {game}, {minutes:0} мин");
+        var played = box.Where(x => x.Time >= sessionStart).ToList();
+        File.AppendAllText(Data("games.txt"), $"{game}|{sessionStart:g}|{minutes:0}|{played.Max(x => x.TempCpu) ?? 0:0}|{played.Max(x => x.TempGpu) ?? 0:0}\n");
     }
 
     static Dictionary<string, double> ReadTrend() => ReadData("trend.txt")
@@ -130,7 +132,7 @@ public partial class MainViewModel
         var list = ReadApps().Select(a => "Программа: " + a.Name).ToList();
         list.AddRange(StartupService.Load().Select(s => "Автозагрузка: " + s.Name));
         foreach (var d in Wmi("SELECT DeviceName, DriverVersion FROM Win32_PnPSignedDriver"))
-            list.Add($"Драйвер: {V((object)d.DeviceName)} {V((object)d.DriverVersion)}");
+            list.Add($"Драйвер: {V(d["DeviceName"])} {V(d["DriverVersion"])}");
         return list.Distinct().ToList();
     }
 
@@ -141,11 +143,11 @@ public partial class MainViewModel
         if (!File.Exists(file)) File.WriteAllLines(file, State());
     }
 
-    static string Changes()
+    static string Changes(DateTime from)
     {
         SaveState();
         var files = Directory.GetFiles(Data("state")).Order().ToList();
-        var week = DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var week = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var basis = files.LastOrDefault(f => string.CompareOrdinal(Path.GetFileNameWithoutExtension(f), week) <= 0) ?? files[0];
         var old = File.ReadAllLines(basis);
         var now = State();

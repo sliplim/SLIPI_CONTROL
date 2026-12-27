@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.IO;
+using System.Management;
 using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
@@ -36,14 +37,23 @@ public partial class MainViewModel
                 "box" => BlackBox(),
                 "session" => File.Exists(Data("session.txt")) ? ReadData("session.txt")
                     : "Отчёта ещё нет. Впишите имя процесса игры ниже, поиграйте и закройте игру (SLIPI CONTROL должна работать).",
-                "changes" => await Task.Run(Changes),
+                "changes" => await Task.Run(() => Changes(DateTime.Today.AddDays(-7))),
+                "after" => DateTime.TryParse(Since, out var day) ? await Task.Run(() => Changes(day.AddDays(-1))) : "Впишите дату в формате ДД.ММ.ГГГГ.",
+                "score" => Health100(),
+                "upgrade" => Upgrade(),
+                "games" => Games(),
+                "speed" => await Speed(),
                 "forecast" => Forecast(),
                 "passport" => Passport(),
                 "diary" => Diary(),
                 _ => Profile(action)
             };
         }
-        catch (Exception e) { Output = "Не получилось: " + e.Message; }
+        catch (Exception e)
+        {
+            File.AppendAllText(Data("log.txt"), $"{DateTime.Now:s} {action}: {e}\n");
+            Output = $"Не получилось ({e.GetType().Name}): {e.Message}\nПодробности: {Data("log.txt")}";
+        }
         Notify(nameof(Output));
     }
 
@@ -67,11 +77,10 @@ public partial class MainViewModel
             : name == "quiet" ? "Профиль «Тихий»: экономия энергии." : "Профиль «Работа»: сбалансированный план.";
     }
 
-    static IEnumerable<dynamic> Wmi(string query)
+    static List<ManagementBaseObject> Wmi(string query)
     {
-        dynamic locator = Activator.CreateInstance(Type.GetTypeFromProgID("WbemScripting.SWbemLocator"));
-        dynamic service = locator.ConnectServer(".", "root\\cimv2");
-        foreach (var item in service.ExecQuery(query)) yield return item;
+        using var searcher = new ManagementObjectSearcher(query);
+        return searcher.Get().Cast<ManagementBaseObject>().ToList();
     }
 
     static string V(object value) => value?.ToString() ?? "—";
@@ -80,24 +89,24 @@ public partial class MainViewModel
     {
         var lines = new List<string>();
         var tips = new List<string>();
-        foreach (var b in Wmi("SELECT * FROM Win32_BIOS")) lines.Add($"Версия BIOS: {V((object)b.SMBIOSBIOSVersion)}");
+        foreach (var b in Wmi("SELECT * FROM Win32_BIOS")) lines.Add($"Версия BIOS: {V(b["SMBIOSBIOSVersion"])}");
         foreach (var m in Wmi("SELECT * FROM Win32_PhysicalMemory"))
         {
-            int rated = Convert.ToInt32((object)m.Speed), now = Convert.ToInt32((object)m.ConfiguredClockSpeed);
-            long size = Convert.ToInt64((object)m.Capacity);
-            lines.Add($"Память, слот {V((object)m.DeviceLocator)}: {size / 1073741824} ГБ, {now} МГц (модуль: {rated} МГц)");
+            int rated = Convert.ToInt32(m["Speed"]), now = Convert.ToInt32(m["ConfiguredClockSpeed"]);
+            long size = Convert.ToInt64(m["Capacity"]);
+            lines.Add($"Память, слот {V(m["DeviceLocator"])}: {size / 1073741824} ГБ, {now} МГц (модуль: {rated} МГц)");
             if (now > 0 && now < rated) tips.Add("Память работает ниже своей частоты: проверьте XMP/DOCP в BIOS.");
         }
         foreach (var g in Wmi("SELECT * FROM Win32_VideoController"))
         {
-            int hz = Convert.ToInt32((object)g.CurrentRefreshRate), max = Convert.ToInt32((object)g.MaxRefreshRate);
-            var date = V((object)g.DriverDate);
+            int hz = Convert.ToInt32(g["CurrentRefreshRate"]), max = Convert.ToInt32(g["MaxRefreshRate"]);
+            var date = V(g["DriverDate"]);
             if (date.Length >= 8) date = $"{date[6..8]}.{date[4..6]}.{date[..4]}";
-            lines.Add($"{V((object)g.Name)}: драйвер {V((object)g.DriverVersion)} от {date}, {V((object)g.CurrentHorizontalResolution)} px, {hz} Гц");
+            lines.Add($"{V(g["Name"])}: драйвер {V(g["DriverVersion"])} от {date}, {V(g["CurrentHorizontalResolution"])} px, {hz} Гц");
             if (hz > 0 && max > hz + 5) tips.Add($"Экран работает на {hz} Гц, адаптер поддерживает до {max} Гц: проверьте параметры дисплея.");
         }
-        foreach (var d in Wmi("SELECT * FROM Win32_DiskDrive")) lines.Add($"Диск {V((object)d.Model)}: состояние {V((object)d.Status)}");
-        foreach (var d in Wmi("SELECT * FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0")) tips.Add($"Устройство с ошибкой: {V((object)d.Name)}");
+        foreach (var d in Wmi("SELECT * FROM Win32_DiskDrive")) lines.Add($"Диск {V(d["Model"])}: состояние {V(d["Status"])}");
+        foreach (var d in Wmi("SELECT * FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0")) tips.Add($"Устройство с ошибкой: {V(d["Name"])}");
         return string.Join("\n", lines) + "\n\nЧто проверить:\n" + (tips.Count > 0 ? string.Join("\n", tips.Distinct()) : "замечаний нет")
             + "\n\nТемпературы и износ SSD смотрите на вкладке «Мониторинг».";
     }
@@ -128,7 +137,7 @@ public partial class MainViewModel
         return string.Join("\n", lines);
     }
 
-    static EnumerationOptions Deep(bool recurse) => new()
+    static System.IO.EnumerationOptions Deep(bool recurse) => new()
         { RecurseSubdirectories = recurse, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
 
     static string DiskMap()
@@ -138,11 +147,17 @@ public partial class MainViewModel
         {
             lines.Add($"Диск {drive.Name}, самые большие папки:");
             lines.AddRange(drive.RootDirectory.EnumerateDirectories("*", Deep(false))
-                .Select(d => (d.Name, Size: d.EnumerateFiles("*", Deep(true)).Sum(f => f.Length)))
+                .Select(d => (d.Name, Size: FolderSize(d)))
                 .OrderByDescending(x => x.Size).Take(10)
                 .Select(x => $"   {x.Size / 1073741824.0:0.0} ГБ   {x.Name}"));
         }
         return string.Join("\n", lines);
+    }
+
+    static long FolderSize(DirectoryInfo folder)
+    {
+        try { return folder.EnumerateFiles("*", Deep(true)).Sum(f => f.Length); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
     }
 
     static string Duplicates()

@@ -33,6 +33,7 @@ public partial class MainWindow
             var vm = (MainViewModel)DataContext;
             vm.Record();
             vm.CheckGame();
+            if (vm.QuietTime()) tray.ShowBalloonTip(5000, "SLIPI CONTROL", "Вы отошли: хорошее время для очистки и обновлений.", Forms.ToolTipIcon.Info);
             var alert = vm.Alert();
             if (alert != null && alert != last) tray.ShowBalloonTip(5000, "SLIPI CONTROL", alert, Forms.ToolTipIcon.Warning);
             last = alert;
