@@ -8,7 +8,6 @@ namespace SlipiControl;
 
 public partial class MainWindow
 {
-    Window widget;
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterHotKey(nint hwnd, int id, uint modifiers, uint key);
 
     void InitTray()
@@ -28,12 +27,11 @@ public partial class MainWindow
 
         string last = null;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += async (_, _) =>
+        timer.Tick += (_, _) =>
         {
             var vm = (MainViewModel)DataContext;
             vm.Record();
             vm.CheckGame();
-            if (widget != null) await vm.PingOnce();
             if (vm.EyeBreak()) tray.ShowBalloonTip(8000, "SLIPI CONTROL", "Отдых для глаз: посмотрите вдаль 20 секунд.", Forms.ToolTipIcon.Info);
             if (vm.QuietTime()) tray.ShowBalloonTip(5000, "SLIPI CONTROL", "Вы отошли: хорошее время для очистки и обновлений.", Forms.ToolTipIcon.Info);
             var alert = vm.Alert();
@@ -57,22 +55,6 @@ public partial class MainWindow
             RegisterHotKey(handle, 1, 3, 0x42);   // Ctrl+Alt+B
         };
         Loaded += async (_, _) => await ((MainViewModel)DataContext).CheckUpdate(false);
-    }
-
-    void ToggleWidget()
-    {
-        if (widget != null) { widget.Close(); widget = null; return; }
-        var text = new TextBlock { Foreground = Brushes.White, Margin = new Thickness(14, 10, 14, 10), FontSize = 14 };
-        text.SetBinding(TextBlock.TextProperty, new Binding("WidgetText"));
-        var window = new Window
-        {
-            WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, Topmost = true, ShowInTaskbar = false,
-            SizeToContent = SizeToContent.WidthAndHeight, Background = new SolidColorBrush(Color.FromRgb(19, 20, 24)),
-            Content = text, DataContext = DataContext, Left = 20, Top = 20
-        };
-        window.MouseLeftButtonDown += (_, _) => window.DragMove();
-        window.Show();
-        widget = window;
     }
 
     async void Act(object s, RoutedEventArgs e)

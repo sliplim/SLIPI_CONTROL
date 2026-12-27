@@ -38,8 +38,11 @@ public partial class MainViewModel
         if (pings.Count > 20) pings.Dequeue();
         var lost = 100 * pings.Count(x => x < 0) / pings.Count;
         pingText = $"   пинг {(time < 0 ? "—" : time + " мс")}, потери {lost}%";
-        Notify(nameof(WidgetText));
+        Notify(nameof(PingText));
     }
+
+    public string PingText => pingText.Trim();
+    public void Show(string text) { Output = text; Notify(nameof(Output)); }
 
     static async Task<string> Ps(string script, bool admin = false)
     {
@@ -68,7 +71,6 @@ public partial class MainViewModel
             else if (action == "apply") await ApplyItems();
             else if (action == "backup") await BackupFolder();
             else if (action == "security") await Security();
-            else if (action == "fps") await MeasureFps();
         }
         catch (Exception e)
         {
@@ -171,41 +173,5 @@ public partial class MainViewModel
             "Get-NetFirewallProfile | ForEach-Object { 'Брандмауэр ' + $_.Name + ': ' + $(if ($_.Enabled -eq 'True') {'включён'} else {'выключен'}) }; " +
             "$h = Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 1; 'Последнее обновление Windows: ' + $h.HotFixID + ' от ' + $h.InstalledOn");
         Work(text.Trim() + "\n\nНичего не изменено.");
-    }
-
-    async Task MeasureFps()
-    {
-        var name = game.Replace(".exe", "", StringComparison.OrdinalIgnoreCase);
-        if (name.Length == 0 || name.Contains('"')) { Work("Впишите имя процесса игры в поле выше."); return; }
-        var tool = Data("PresentMon.exe");
-        if (!File.Exists(tool))
-        {
-            if (!Ask("Скачать PresentMon (Intel) с официального GitHub?")) { Work("Отменено."); return; }
-            using var http = new HttpClient();
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("SLIPI-CONTROL");
-            using var json = JsonDocument.Parse(await http.GetStringAsync("https://api.github.com/repos/GameTechDev/PresentMon/releases/latest"));
-            var url = json.RootElement.GetProperty("assets").EnumerateArray()
-                .Where(a => a.GetProperty("name").GetString() is var n && n.StartsWith("PresentMon-") && n.EndsWith("-x64.exe"))
-                .Select(a => a.GetProperty("browser_download_url").GetString()).First();
-            await File.WriteAllBytesAsync(tool, await http.GetByteArrayAsync(url));
-        }
-        var csv = Data("frames.csv");
-        File.Delete(csv);
-        Work("За 5 секунд переключитесь в игру. Запись идёт 30 секунд.");
-        using (var process = Process.Start(new ProcessStartInfo(tool,
-            $"--process_name \"{name}.exe\" --output_file \"{csv}\" --delay 5 --timed 30 --terminate_after_timed --stop_existing_session")
-            { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden }))
-            await process.WaitForExitAsync();
-        if (!File.Exists(csv)) { Work("Кадры не записаны. Проверьте имя процесса и что игра запущена."); return; }
-        var lines = File.ReadAllLines(csv);
-        var head = lines.Length > 0 ? lines[0].Split(',') : [];
-        var column = Array.FindIndex(head, h => h is "MsBetweenPresents" or "msBetweenPresents" or "FrameTime");
-        var times = column < 0 ? new List<double>() : lines.Skip(1).Select(l => l.Split(','))
-            .Select(c => c.Length > column && double.TryParse(c[column], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0)
-            .Where(v => v > 0).OrderByDescending(v => v).ToList();
-        if (times.Count < 10) { Work("Слишком мало кадров для расчёта."); return; }
-        var result = $"{name}: средний FPS {1000 / times.Average():0}, 1% low {1000 / times.Take(Math.Max(1, times.Count / 100)).Average():0}";
-        Log(result);
-        Work(result + $"\nКадров: {times.Count}");
     }
 }
