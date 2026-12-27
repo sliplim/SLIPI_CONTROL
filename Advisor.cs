@@ -43,7 +43,7 @@ public partial class MainViewModel
     static string Games()
     {
         var rows = ReadData("games.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim().Split('|')).ToList();
-        if (rows.Count == 0) return "Истории игр пока нет. Впишите имя процесса игры ниже и поиграйте.";
+        if (rows.Count == 0) return "Истории игр пока нет. Впишите имя процесса игры в поле справа и поиграйте.";
         return "Карточки игр\n\n" + string.Join("\n\n", rows.GroupBy(r => r[0]).Select(g =>
             $"🎮 {g.Key}\n   Всего: {g.Sum(r => int.Parse(r[2]))} мин, сессий: {g.Count()}\n"
             + $"   Пик CPU: {g.Max(r => int.Parse(r[3]))} °C, пик GPU: {g.Max(r => int.Parse(r[4]))} °C (0 — нет датчика)\n"

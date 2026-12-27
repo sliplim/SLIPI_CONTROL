@@ -36,6 +36,8 @@ public class Graph : FrameworkElement
         set => SetValue(ValuesProperty, value);
     }
 
+    public bool NoLabels { get; set; }
+
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth - 40, h = ActualHeight - 8;
@@ -44,7 +46,7 @@ public class Graph : FrameworkElement
         {
             var y = 4 + h - h * p / 100;
             dc.DrawLine(line, new Point(0, y), new Point(w, y));
-            if (p % 50 == 0)
+            if (p % 50 == 0 && !NoLabels)
                 dc.DrawText(new FormattedText($"{p}%", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                     new Typeface("Segoe UI"), 10, Brushes.Gray, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(w + 6, y - 7));
         }

@@ -43,7 +43,11 @@ public partial class MainViewModel
         times = next;
         box.Add(new Sample(DateTime.Now, CpuLoad, RamLoad, GpuLoad, tempCpu, tempGpu, top, topCpu));
         if (box.Count > 2880) box.RemoveAt(0);
-        if (records++ % 12 == 0) Trend();
+        if (records++ % 12 == 0)
+        {
+            Trend();
+            File.AppendAllText(Data("usage.txt"), DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\n");
+        }
     }
 
     static string Summarize(List<Sample> s)

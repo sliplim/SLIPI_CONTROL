@@ -118,6 +118,19 @@ public class Tweak(string title, string about, string service, (string Key, stri
 
     public static List<Tweak> Custom() =>
     [
+        new("Компактный Проводник", "Меньше отступы между файлами", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "UseCompactMode", 1)]),
+        new("Проводник открывает «Этот компьютер»", "Вместо главной страницы", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "LaunchTo", 1)]),
+        new("Флажки у файлов", "Выбор файлов галочками", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "AutoCheckSelect", 1)]),
+        new("Не объединять окна на панели", "Каждое окно отдельной кнопкой", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarGlomLevel", 2)]),
+        new("«Снять задачу» на панели задач", "Windows 11: пункт в меню значка", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings", "TaskbarEndTask", 1)]),
+        new("Цвет акцента на панели задач", "Работает в тёмной теме", null, [(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "ColorPrevalence", 1)]),
+        new("Цвет акцента на заголовках окон", "Заголовки в вашем цвете", null, [(@"Software\Microsoft\Windows\DWM", "ColorPrevalence", 1)]),
+        new("Больше значков в «Пуске»", "Windows 11: меньше рекомендаций", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_Layout", 1)]),
+        new("Скрыть корзину", "Значок на рабочем столе", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel", "{645FF040-5081-101B-9F08-00AA002F954E}", 1)]),
+        new("Папка пользователя на столе", "Значок на рабочем столе", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel", "{59031a47-3f72-44a7-89c5-5595fe6b30ee}", 0)]),
+        new("Панель управления на столе", "Значок на рабочем столе", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel", "{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", 0)]),
+        new("Сеть на рабочем столе", "Значок на рабочем столе", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel", "{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}", 0)]),
+
         new("Панель задач слева (Windows 11)", "", null, [(Cv + @"Explorer\Advanced", "TaskbarAl", 0)]),
         new("Секунды в часах", "", null, [(Cv + @"Explorer\Advanced", "ShowSecondsInSystemClock", 1)]),
         new("Убрать кнопку представления задач", "", null, [(Cv + @"Explorer\Advanced", "ShowTaskViewButton", 0)]),
@@ -153,6 +166,16 @@ public class Tweak(string title, string about, string service, (string Key, stri
         new("Без запроса залипания клавиш", "Не мешает в играх, после повторного входа", null, [(@"Control Panel\Accessibility\StickyKeys", "Flags", "506")]),
         new("Индексация поиска (WSearch)", "Поиск файлов станет медленнее. Нужны права администратора", "WSearch", []),
         new("Загрузка карт (MapsBroker)", "Нужны права администратора", "MapsBroker", []),
+        new("Без панели Xbox по кнопке", "Кнопка геймпада не открывает Game Bar", null, [(@"Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0)]),
+        new("Без анимаций панели задач", "Значки появляются мгновенно", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations", 0)]),
+        new("Без теней у значков", "Чуть меньше визуальных эффектов", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewShadow", 0)]),
+        new("Без Aero Peek", "Нет предпросмотра рабочего стола", null, [(@"Software\Microsoft\Windows\DWM", "EnableAeroPeek", 0)]),
+        new("Без советов в Параметрах", "Убирает рекомендации Microsoft", null, [(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-353694Enabled", 0), (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-353696Enabled", 0)]),
+        new("Чистый экран блокировки", "Без подсказок поверх картинки", null, [(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "RotatingLockScreenOverlayEnabled", 0)]),
+        new("Не следить за запусками", "Windows не запоминает частые программы", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_TrackProgs", 0)]),
+        new("Без опросов Microsoft", "Не просить оставить отзыв", null, [(@"Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0)]),
+        new("Без персональных советов", "Не использовать диагностику для рекламы", null, [(@"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0)]),
+        new("Быстрое закрытие зависших", "Зависшие программы закрываются при выключении. Несохранённое пропадёт", null, [(@"Control Panel\Desktop", "AutoEndTasks", "1"), (@"Control Panel\Desktop", "WaitToKillAppTimeout", "2000")]),
         new("Телеметрия (служба DiagTrack)", "Нужны права администратора", "DiagTrack", []),
         new("SysMain (Superfetch)", "Отключайте, только если он грузит диск. Нужны права администратора", "SysMain", [])
     ];

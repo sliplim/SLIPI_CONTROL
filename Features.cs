@@ -36,7 +36,7 @@ public partial class MainViewModel
                 "report" => Report(await Task.Run(AboutPc)),
                 "box" => BlackBox(),
                 "session" => File.Exists(Data("session.txt")) ? ReadData("session.txt")
-                    : "Отчёта ещё нет. Впишите имя процесса игры ниже, поиграйте и закройте игру (SLIPI CONTROL должна работать).",
+                    : "Отчёта ещё нет. Впишите имя процесса игры в поле справа, поиграйте и закройте игру (SLIPI CONTROL должна работать).",
                 "changes" => await Task.Run(() => Changes(DateTime.Today.AddDays(-7))),
                 "after" => DateTime.TryParse(Since, out var day) ? await Task.Run(() => Changes(day.AddDays(-1))) : "Впишите дату в формате ДД.ММ.ГГГГ.",
                 "score" => Health100(),
@@ -46,7 +46,7 @@ public partial class MainViewModel
                 "forecast" => Forecast(),
                 "passport" => Passport(),
                 "diary" => Diary(),
-                _ => Profile(action)
+                _ => Unique(action) ?? Profile(action)
             };
         }
         catch (Exception e)
