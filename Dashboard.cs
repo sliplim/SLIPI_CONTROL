@@ -43,6 +43,26 @@ public class Tweak(string title, string about, string service, (string Key, stri
     public event PropertyChangedEventHandler PropertyChanged;
     public string Title => title;
     public string About => about;
+    public string Help => Texts.TryGetValue(title, out var text) ? text : $"{title}. Выключите переключатель, чтобы вернуть как было.";
+    static readonly Dictionary<string, string> Texts = new()
+    {
+        ["Фоновая запись игр (Game DVR)"] = "Запрещает Xbox Game Bar записывать игру в фоне. Может добавить немного FPS.",
+        ["Фоновые приложения Store"] = "Не даёт приложениям из Store работать в фоне. Уведомления от них могут пропасть.",
+        ["Прозрачность интерфейса"] = "Делает панель задач и меню непрозрачными.",
+        ["Анимация окон"] = "Окна сворачиваются и открываются без анимации.",
+        ["Советы и подсказки Windows"] = "Убирает всплывающие советы системы.",
+        ["Реклама и навязанные приложения"] = "Убирает предложения в «Пуске» и тихую установку приложений.",
+        ["Рекламный идентификатор"] = "Приложения не смогут подбирать рекламу по вашему ID.",
+        ["Поиск Bing в «Пуске»"] = "Поиск в «Пуске» ищет только на компьютере, без интернета.",
+        ["Без ускорения мыши"] = "Курсор двигается ровно на столько, на сколько движется мышь.",
+        ["Меню без задержки"] = "Подменю открываются сразу.",
+        ["Быстрая автозагрузка"] = "Программы из автозагрузки стартуют без искусственной паузы.",
+        ["Без запроса залипания клавиш"] = "Пять нажатий Shift больше не открывают окно.",
+        ["Индексация поиска (WSearch)"] = "Останавливает индексацию файлов. Меньше нагрузки на диск, но поиск медленнее.",
+        ["Загрузка карт (MapsBroker)"] = "Отключает фоновое обновление офлайн-карт.",
+        ["Телеметрия (служба DiagTrack)"] = "Останавливает службу отправки диагностических данных в Microsoft.",
+        ["SysMain (Superfetch)"] = "Служба заранее грузит программы в память. Отключайте только при высокой нагрузке на диск."
+    };
     public bool Admin => service != null;
 
     public bool Off
@@ -52,7 +72,12 @@ public class Tweak(string title, string about, string service, (string Key, stri
             : values.All(v => Equals(Registry.GetValue(@"HKEY_CURRENT_USER\" + v.Key, v.Name, null), v.Off));
         set
         {
-            try { Apply(value); }
+            try
+            {
+                Apply(value);
+                System.IO.File.AppendAllText(System.IO.Path.Combine(App.DataDir, "history.txt"),
+                    $"{DateTime.Now:g}: {title}: {(value ? "применено" : "возвращено")}\n");
+            }
             catch (Exception e) { MessageBox.Show("Не удалось изменить: " + e.Message, "SLIPI CONTROL"); }
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Off)));
         }
@@ -169,6 +194,6 @@ public partial class MainViewModel
         TempState = tempCpu == null && tempGpu == null ? "● Температуры: нет данных"
             : tempCpu > 85 || tempGpu > 85 ? "● Температуры: высокие" : "● Температуры: норма";
         Notify(nameof(CpuLoad), nameof(RamLoad), nameof(GpuLoad), nameof(DiskLoad), nameof(CpuRing), nameof(GpuRing),
-            nameof(RamState), nameof(DiskState), nameof(NetState), nameof(TempState));
+            nameof(RamState), nameof(DiskState), nameof(NetState), nameof(TempState), nameof(WidgetText));
     }
 }

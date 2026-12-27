@@ -40,6 +40,8 @@ class Sensors
             if (h.HardwareType == HardwareType.Cpu && s.SensorType == SensorType.Temperature && v > 0) CpuTemp ??= v;
             var text = s.SensorType switch
             {
+                SensorType.Level => $"{v:0}%",
+                SensorType.Data => $"{v:0.0} ГБ",
                 SensorType.Load => $"{v:0}%",
                 SensorType.Temperature => $"{v:0} °C",
                 SensorType.Clock => $"{v:0} МГц",

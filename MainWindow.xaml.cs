@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = new MainViewModel();
+        InitTray();
         SourceInitialized += (_, _) =>
         {
             var round = 2;   // скруглённые углы Windows 11
