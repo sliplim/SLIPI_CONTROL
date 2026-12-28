@@ -29,14 +29,14 @@ public partial class MainWindow
     TextBlock crosshairHint;
     Canvas crosshairPreview;
 
-    string CrosshairFile => Path.Combine(App.DataDir, "crosshairs.json");
+    string CrosshairFile => System.IO.Path.Combine(App.DataDir, "crosshairs.json");
 
     void LoadCrosshairs()
     {
         try
         {
-            if (File.Exists(CrosshairFile))
-                crosshairPresets = JsonSerializer.Deserialize<List<CrosshairPreset>>(File.ReadAllText(CrosshairFile)) ?? new();
+            if (System.IO.File.Exists(CrosshairFile))
+                crosshairPresets = JsonSerializer.Deserialize<List<CrosshairPreset>>(System.IO.File.ReadAllText(CrosshairFile)) ?? new();
         }
         catch { crosshairPresets = new(); }
 
@@ -56,7 +56,7 @@ public partial class MainWindow
     }
 
     void SaveCrosshairs() =>
-        File.WriteAllText(CrosshairFile, JsonSerializer.Serialize(crosshairPresets, new JsonSerializerOptions { WriteIndented = true }));
+        System.IO.File.WriteAllText(CrosshairFile, JsonSerializer.Serialize(crosshairPresets, new JsonSerializerOptions { WriteIndented = true }));
 
     TabItem CreateCrosshairPage()
     {
