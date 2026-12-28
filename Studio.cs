@@ -51,7 +51,6 @@ public partial class MainWindow
         [("record", "Запись экрана", 3, 0x52), ("widget", "Виджет FPS", 3, 0x46), ("cross", "Прицел", 3, 0x58),
          ("shot", "Скриншот", 3, 0x53), ("box", "Чёрный ящик", 3, 0x42)];
     object recorder;
-    Window crosshair;
     TextBlock studioStatus;
 
     static string BindFile(string id) => Path.Combine(App.DataDir, $"bind-{id}.txt");
