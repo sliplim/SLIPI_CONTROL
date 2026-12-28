@@ -193,7 +193,7 @@ public partial class MainWindow
         ClipStatus(File.Exists(output) ? L("Готово: ", "Done: ") + output : L("FFmpeg не смог обработать файл.", "FFmpeg failed."));
     }
 
-    record GameProfile(string Game, bool Crosshair, bool Widget, bool Replay, bool Performance);
+    record GameProfile(string Game, bool Crosshair, bool Widget, bool Replay, bool Performance, string Title = null, string Exe = null);
     static string ProfilesFile => Path.Combine(App.DataDir, "game-profiles.json");
     static List<GameProfile> Profiles() => File.Exists(ProfilesFile) ? JsonSerializer.Deserialize<List<GameProfile>>(File.ReadAllText(ProfilesFile)) : [];
     GameProfile activeProfile;
@@ -211,11 +211,13 @@ public partial class MainWindow
             if (addedReplay) await SetReplay(false);
             if (activeProfile.Performance) Power("SCHEME_BALANCED");
             activeProfile = null;
+            RefreshGames();
             return;
         }
         var p = Profiles().FirstOrDefault(x => Process.GetProcessesByName(x.Game).Length > 0);
         if (p == null) return;
         activeProfile = p;
+        RefreshGames();
         addedCross = p.Crosshair && !crosshairs.Overlay.IsOn;
         addedWidget = p.Widget && widget == null;
         addedReplay = p.Replay && replay == null;
@@ -292,35 +294,6 @@ public partial class MainWindow
         }
         panel.Children.Add(Make(L("Выбрать видео и обрезать", "Choose video and trim"), () => _ = Edit(false)));
         panel.Children.Add(Make(L("Выбрать видео и сжать", "Choose video and compress"), () => _ = Edit(true)));
-
-        panel.Children.Add(Head(L("Профили игр", "Game profiles")));
-        var name = Input("", 220);
-        var cross = new CheckBox { Content = L("Прицел", "Crosshair") };
-        var meter = new CheckBox { Content = L("Виджет", "Widget"), IsChecked = true };
-        var keep = new CheckBox { Content = L("Повтор", "Replay") };
-        var power = new CheckBox { Content = L("Высокая производительность", "High performance"), IsChecked = true };
-        var saved = new StackPanel();
-        void Write(List<GameProfile> all) => File.WriteAllText(ProfilesFile, JsonSerializer.Serialize(all));
-        void Fill()
-        {
-            saved.Children.Clear();
-            foreach (var p in Profiles())
-                saved.Children.Add(Make(L("Удалить: ", "Delete: ") + p.Game, () => { Write(Profiles().Where(x => x.Game != p.Game).ToList()); Fill(); }));
-        }
-        panel.Children.Add(new TextBlock { Text = L("Имя процесса игры без .exe", "Game process name without .exe"), Opacity = 0.7 });
-        foreach (var control in new UIElement[] { name, cross, meter, keep, power }) panel.Children.Add(control);
-        name.HorizontalAlignment = HorizontalAlignment.Left;
-        panel.Children.Add(Make(L("Сохранить профиль", "Save profile"), () =>
-        {
-            var game = name.Text.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase);
-            if (game == "") return;
-            var all = Profiles().Where(x => !x.Game.Equals(game, StringComparison.OrdinalIgnoreCase)).ToList();
-            all.Add(new GameProfile(game, cross.IsChecked == true, meter.IsChecked == true, keep.IsChecked == true, power.IsChecked == true));
-            Write(all); Fill();
-            if (keep.IsChecked == true) _ = EnsureFfmpeg();
-        }));
-        panel.Children.Add(saved);
-        Fill();
 
         var checking = false;
         var watch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };

@@ -210,6 +210,7 @@ public partial class MainWindow
         Tabs.Items.Add(CreateRecordingPage());
         Tabs.Items.Add(CreateCrosshairPage());
         InitClips();
+        InitGames();
         Tabs.Items.Add(Page("Настройки", "\uE713", settings));
         AddDiagnosticTools();
         Loaded += (sender, e) => Tr.Start();
