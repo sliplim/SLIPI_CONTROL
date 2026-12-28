@@ -39,7 +39,7 @@ static class Fps
         process = Process.Start(new ProcessStartInfo(tool, "--output_stdout --stop_existing_session --session_name SLIPI_CONTROL")
             { CreateNoWindow = true, RedirectStandardOutput = true });
         int pidColumn = -1, timeColumn = -1;
-        process.OutputDataReceived += (_, e) =>
+        process.OutputDataReceived += (sender, e) =>
         {
             if (e.Data == null) return;
             var cells = e.Data.Split(',');
