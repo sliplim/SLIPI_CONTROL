@@ -16,7 +16,6 @@ public partial class MainWindow
     record Found(string Title, string Exe, string Source);
     WrapPanel gameCards;
 
-    static SolidColorBrush Hex(string c) => (SolidColorBrush)new BrushConverter().ConvertFrom(c);
     static TextBlock Text(string s, double size = 13, double opacity = 1) => new() { Text = s, FontSize = size, Opacity = opacity, TextTrimming = TextTrimming.CharacterEllipsis };
     static void SaveProfiles(List<GameProfile> all) => File.WriteAllText(ProfilesFile, JsonSerializer.Serialize(all));
 
