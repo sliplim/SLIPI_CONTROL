@@ -19,6 +19,7 @@ public class Tr : IValueConverter
     static readonly Dictionary<string, string> Words = new(StringComparer.Ordinal)
     {
         ["Обзор"]="Home", ["Игры"]="Games", ["Оптимизация"]="Optimize", ["Очистка"]="Cleanup", ["Диагностика"]="Diagnostics",
+        ["Прицелы"]="Crosshairs", ["Библиотека"]="Library", ["Конструктор"]="Editor",
         ["Персонализация"]="Personalize", ["История"]="History", ["Запись"]="Capture", ["Настройки"]="Settings",
         ["Процессор"]="CPU", ["Память"]="Memory", ["Накопители"]="Storage", ["Видеокарта"]="GPU", ["Сеть"]="Network",
         ["Настройки Windows"]="Windows settings", ["Автозагрузка"]="Startup", ["Процессы"]="Processes", ["Задачи запуска"]="Startup tasks",
@@ -93,12 +94,27 @@ public partial class MainWindow
         }
     }
 
+    static string RecordingFolderFile => Path.Combine(App.DataDir, "record-folder.txt");
+
+    static string RecordingFolder()
+    {
+        var configured = File.Exists(RecordingFolderFile) ? File.ReadAllText(RecordingFolderFile).Trim() : "";
+        var folder = string.IsNullOrWhiteSpace(configured)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "SLIPI")
+            : configured;
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
     static string MediaFile(Environment.SpecialFolder root, string extension)
     {
         var folder = Path.Combine(Environment.GetFolderPath(root), "SLIPI");
         Directory.CreateDirectory(folder);
         return Path.Combine(folder, $"SLIPI_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}{extension}");
     }
+
+    static string RecordingFile() =>
+        Path.Combine(RecordingFolder(), $"SLIPI_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.mp4");
 
     // Отдельные методы: если библиотека не загрузится, ошибку поймает Do.
     void Record()
@@ -109,13 +125,10 @@ public partial class MainWindow
 
     void StartRecording(bool microphone)
     {
-        // ScreenRecorderLib 7.x requires audio sources to be configured explicitly.
         var audioSources = new List<ScreenRecorderLib.AudioSourceBase>
         {
             ScreenRecorderLib.LoopbackAudioSource.Default
         };
-
-        // Add the default microphone only when the "Record microphone" checkbox is enabled.
         if (microphone)
             audioSources.Add(ScreenRecorderLib.CaptureAudioSource.Default);
 
@@ -130,7 +143,7 @@ public partial class MainWindow
         var active = ScreenRecorderLib.Recorder.CreateRecorder(options);
         active.OnRecordingComplete += (sender, e) => Dispatcher.BeginInvoke(() => Status("Видео сохранено: " + e.FilePath));
         active.OnRecordingFailed += (sender, e) => Dispatcher.BeginInvoke(() => { recorder = null; Title = "SLIPI CONTROL"; Status("Ошибка записи: " + e.Error); });
-        active.Record(MediaFile(Environment.SpecialFolder.MyVideos, ".mp4"));
+        active.Record(RecordingFile());
         recorder = active;
         Title = "● SLIPI CONTROL";
         Status("Идёт запись. Нажмите бинд или кнопку ещё раз, чтобы остановить.");
@@ -157,27 +170,7 @@ public partial class MainWindow
         Status("Скриншот сохранён: " + file);
     }
 
-    void Crosshair()
-    {
-        if (crosshair != null) { crosshair.Close(); crosshair = null; return; }
-        var mark = new System.Windows.Shapes.Path
-        {
-            Data = Geometry.Parse("M 12,2 V 9 M 12,15 V 22 M 2,12 H 9 M 15,12 H 22"), Stroke = Brushes.Lime, StrokeThickness = 2
-        };
-        var window = new Window
-        {
-            WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true,
-            ShowInTaskbar = false, ShowActivated = false, Width = 24, Height = 24, Content = mark,
-            Left = (SystemParameters.PrimaryScreenWidth - 24) / 2, Top = (SystemParameters.PrimaryScreenHeight - 24) / 2
-        };
-        window.SourceInitialized += (sender, e) =>
-        {
-            var handle = new WindowInteropHelper(window).Handle;
-            SetWindowLong(handle, -20, GetWindowLong(handle, -20) | 0x20 | 0x80000 | 0x8000000);
-        };
-        window.Show();
-        crosshair = window;
-    }
+    void Crosshair() => ToggleCrosshairOverlay();
 
     static void Tester()
     {
@@ -251,10 +244,32 @@ public partial class MainWindow
         mic.Click += (sender, e) => { var f = Path.Combine(App.DataDir, "mic.txt"); if (mic.IsChecked == true) File.WriteAllText(f, "1"); else File.Delete(f); };
         capture.Children.Add(mic);
         capture.Children.Add(Make(Tr.English ? "Screenshot" : "Скриншот", () => Do("shot")));
-        capture.Children.Add(Head(Tr.English ? "Tools" : "Инструменты"));
-        capture.Children.Add(Make(Tr.English ? "Crosshair on / off" : "Прицел вкл / выкл", () => Do("cross")));
-        capture.Children.Add(Make(Tr.English ? "Mouse & keyboard test" : "Проверка мыши и клавиатуры", Tester));
-        capture.Children.Add(Make(Tr.English ? "What holds a file?" : "Что держит файл?", WhoHolds));
+
+        capture.Children.Add(Head(Tr.English ? "Save location" : "Папка сохранения видео"));
+        var folderText = new TextBox
+        {
+            Text = RecordingFolder(), Width = 430, MinWidth = 240,
+            Padding = new Thickness(8, 6, 8, 6), Foreground = Brushes.White,
+            Background = new SolidColorBrush(Color.FromRgb(39, 35, 47)),
+            BorderThickness = new Thickness(0), IsReadOnly = true
+        };
+        capture.Children.Add(folderText);
+        capture.Children.Add(Make(Tr.English ? "Choose folder" : "Выбрать папку", () =>
+        {
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            {
+                Description = Tr.English ? "Choose a folder for recordings" : "Выберите папку для видеозаписей",
+                SelectedPath = Directory.Exists(folderText.Text) ? folderText.Text : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
+                ShowNewFolderButton = true
+            };
+            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            {
+                Directory.CreateDirectory(dialog.SelectedPath);
+                File.WriteAllText(RecordingFolderFile, dialog.SelectedPath);
+                folderText.Text = dialog.SelectedPath;
+                Status("Папка записи: " + dialog.SelectedPath);
+            }
+        }));
         studioStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
         capture.Children.Add(studioStatus);
 
@@ -294,7 +309,9 @@ public partial class MainWindow
             async () => await ((MainViewModel)DataContext).CheckUpdate(true)));
 
         Tabs.Items.Add(Page("Запись", "\uE714", capture));
+        Tabs.Items.Add(CreateCrosshairPage());
         Tabs.Items.Add(Page("Настройки", "\uE713", settings));
+        AddDiagnosticTools();
         Loaded += (sender, e) => { if (Tr.English) Translate(this); };
         Closing += (sender, e) => { if (recorder != null) StopRecording(); };
         SourceInitialized += (sender, e) =>
