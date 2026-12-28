@@ -145,8 +145,6 @@ public class Tweak(string title, string about, string service, (string Key, stri
     [
         new("Фоновая запись игр (Game DVR)", "Может отнимать FPS в играх", null,
             [(Cv + "GameDVR", "AppCaptureEnabled", 0), (@"System\GameConfigStore", "GameDVR_Enabled", 0)]),
-        new("Фоновые приложения Store", "Действует в Windows 10", null,
-            [(Cv + "BackgroundAccessApplications", "GlobalUserDisabled", 1)]),
         new("Прозрачность интерфейса", "Немного разгружает видеокарту", null,
             [(Cv + @"Themes\Personalize", "EnableTransparency", 0)]),
         new("Анимация окон", "Применяется после повторного входа", null,
@@ -164,7 +162,6 @@ public class Tweak(string title, string about, string service, (string Key, stri
         new("Меню без задержки", "После повторного входа", null, [(@"Control Panel\Desktop", "MenuShowDelay", "0")]),
         new("Быстрая автозагрузка", "Убирает паузу перед запуском программ после входа", null, [(Cv + @"Explorer\Serialize", "StartupDelayInMSec", 0)]),
         new("Без запроса залипания клавиш", "Не мешает в играх, после повторного входа", null, [(@"Control Panel\Accessibility\StickyKeys", "Flags", "506")]),
-        new("Индексация поиска (WSearch)", "Поиск файлов станет медленнее. Нужны права администратора", "WSearch", []),
         new("Загрузка карт (MapsBroker)", "Нужны права администратора", "MapsBroker", []),
         new("Без панели Xbox по кнопке", "Кнопка геймпада не открывает Game Bar", null, [(@"Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0)]),
         new("Без анимаций панели задач", "Значки появляются мгновенно", null, [(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations", 0)]),
@@ -176,8 +173,7 @@ public class Tweak(string title, string about, string service, (string Key, stri
         new("Без опросов Microsoft", "Не просить оставить отзыв", null, [(@"Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0)]),
         new("Без персональных советов", "Не использовать диагностику для рекламы", null, [(@"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0)]),
         new("Быстрое закрытие зависших", "Зависшие программы закрываются при выключении. Несохранённое пропадёт", null, [(@"Control Panel\Desktop", "AutoEndTasks", "1"), (@"Control Panel\Desktop", "WaitToKillAppTimeout", "2000")]),
-        new("Телеметрия (служба DiagTrack)", "Нужны права администратора", "DiagTrack", []),
-        new("SysMain (Superfetch)", "Отключайте, только если он грузит диск. Нужны права администратора", "SysMain", [])
+        new("Телеметрия (служба DiagTrack)", "Нужны права администратора", "DiagTrack", [])
     ];
 }
 

@@ -15,7 +15,7 @@ public partial class MainViewModel
     bool gaming;
     static string Data(string name) => Path.Combine(App.DataDir, name);
     static string ReadData(string name) => File.Exists(Data(name)) ? File.ReadAllText(Data(name)) : "";
-    public string WidgetText => $"CPU {CpuRing}   ОЗУ {RamLoad:0}%   GPU {GpuRing}";
+    public string WidgetText => $"CPU {CpuRing}   GPU {GpuRing}   ОЗУ {RamLoad:0}%";
     public string Alert() => tempCpu > 90 || tempGpu > 85 ? "Высокая температура компонентов"
         : RamLoad > 90 ? "Оперативная память почти заполнена" : DiskLoad > 90 ? "Заканчивается место на дисках" : null;
 

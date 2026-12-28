@@ -112,5 +112,14 @@
     <Setter Property="Width" Value="Auto"/><Setter Property="MinWidth" Value="0"/><Setter Property="Height" Value="8"/><Setter Property="MinHeight" Value="8"/>
    </Trigger></Style.Triggers>
   </Style>
+  <Style x:Key="Sub" TargetType="TabItem">
+   <Setter Property="Foreground" Value="#8F899E"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="TabItem">
+     <Border x:Name="b" Background="#1C1926" CornerRadius="10" Padding="14,8" Margin="0,0,6,0"><ContentPresenter ContentSource="Header"/></Border>
+     <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="White"/><Setter TargetName="b" Property="Background" Value="#3B2A66"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
  </Application.Resources>
 </Application>

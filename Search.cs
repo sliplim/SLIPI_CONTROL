@@ -42,6 +42,8 @@ public partial class MainWindow
         if (Results.SelectedItem is not Hit hit) return;
         Popup.IsOpen = false;
         Tabs.SelectedItem = hit.Tab;
+        for (DependencyObject d = hit.Element; d != null; d = LogicalTreeHelper.GetParent(d))
+            if (d is TabItem item) item.IsSelected = true;
         Dispatcher.BeginInvoke(() => hit.Element?.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
