@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -109,9 +109,23 @@ public partial class MainWindow
 
     void StartRecording(bool microphone)
     {
+        // ScreenRecorderLib 7.x requires audio sources to be configured explicitly.
+        var audioSources = new List<ScreenRecorderLib.AudioSourceBase>
+        {
+            ScreenRecorderLib.LoopbackAudioSource.Default
+        };
+
+        // Add the default microphone only when the "Record microphone" checkbox is enabled.
+        if (microphone)
+            audioSources.Add(ScreenRecorderLib.CaptureAudioSource.Default);
+
         var options = new ScreenRecorderLib.RecorderOptions
         {
-            AudioOptions = new ScreenRecorderLib.AudioOptions { IsAudioEnabled = true, IsOutputDeviceEnabled = true, IsInputDeviceEnabled = microphone }
+            AudioOptions = new ScreenRecorderLib.AudioOptions
+            {
+                IsAudioEnabled = true,
+                AudioSources = audioSources
+            }
         };
         var active = ScreenRecorderLib.Recorder.CreateRecorder(options);
         active.OnRecordingComplete += (sender, e) => Dispatcher.BeginInvoke(() => Status("Видео сохранено: " + e.FilePath));
