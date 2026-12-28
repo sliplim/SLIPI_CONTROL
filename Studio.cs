@@ -70,13 +70,6 @@ public partial class MainWindow
         return folder;
     }
 
-    static string MediaFile(Environment.SpecialFolder root, string extension)
-    {
-        var folder = Path.Combine(Environment.GetFolderPath(root), "SLIPI");
-        Directory.CreateDirectory(folder);
-        return Path.Combine(folder, $"SLIPI_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}{extension}");
-    }
-
     static string RecordingFile() =>
         Path.Combine(RecordingFolder(), $"SLIPI_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.mp4");
 
@@ -130,7 +123,7 @@ public partial class MainWindow
         using var bitmap = new System.Drawing.Bitmap(area.Width, area.Height);
         using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
             graphics.CopyFromScreen(area.Left, area.Top, 0, 0, bitmap.Size);
-        var file = MediaFile(Environment.SpecialFolder.MyPictures, ".png");
+        var file = Path.Combine(ShotFolder(), $"SLIPI_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png");
         bitmap.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         System.Media.SystemSounds.Asterisk.Play();
         Status("Скриншот сохранён: " + file);

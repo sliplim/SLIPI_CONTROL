@@ -18,7 +18,39 @@ public partial class MainWindow
     static Brush Hex(string c) => (Brush)new BrushConverter().ConvertFromString(c);
     static TextBlock Muted(string text) => new() { Text = text, Opacity = 0.55, TextWrapping = TextWrapping.Wrap };
     static Border CardOf(UIElement child) => new() { Style = (Style)Application.Current.FindResource("Card"), Child = child };
-    static string ShotFolder() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SLIPI");
+    static string ShotFolderFile => Path.Combine(App.DataDir, "shot-folder.txt");
+    static string ShotFolder()
+    {
+        var saved = File.Exists(ShotFolderFile) ? File.ReadAllText(ShotFolderFile).Trim() : "";
+        var fallback = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SLIPI");
+        try { return Directory.CreateDirectory(saved == "" ? fallback : saved).FullName; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Directory.CreateDirectory(fallback).FullName; }   // диск отключён или нет доступа
+    }
+
+    Border FolderCard(string title, string description, Func<string> current, string setting)
+    {
+        var path = Muted(current());
+        var choose = Make(L("Выбрать папку", "Choose folder"), () =>
+        {
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = Tr.T(description), SelectedPath = current() };
+            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            File.WriteAllText(setting, dialog.SelectedPath);
+            path.Text = current();
+            WatchCaptures();
+        });
+        var open = Make(L("Открыть папку", "Open folder"), () => Explore($"\"{current()}\""));
+        choose.Margin = open.Margin = new Thickness(8, 0, 0, 0);
+        var row = new DockPanel();
+        DockPanel.SetDock(choose, Dock.Right);
+        DockPanel.SetDock(open, Dock.Right);
+        row.Children.Add(choose);
+        row.Children.Add(open);
+        var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        info.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold });
+        info.Children.Add(path);
+        row.Children.Add(info);
+        return CardOf(row);
+    }
 
     readonly UniformGrid recent = new() { Columns = 3 };
     readonly Border recentEmpty = new() { Padding = new Thickness(0, 26, 0, 26) };
@@ -59,27 +91,8 @@ public partial class MainWindow
         latest.Children.Add(recentEmpty);
         page.Children.Add(CardOf(latest));
 
-        var folder = new DockPanel();
-        var folderText = Muted(RecordingFolder());
-        var choose = Make(L("Выбрать папку", "Choose folder"), () =>
-        {
-            using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = L("Выберите папку для видеозаписей", "Choose a folder for recordings"), SelectedPath = RecordingFolder() };
-            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
-            File.WriteAllText(RecordingFolderFile, dialog.SelectedPath);
-            folderText.Text = dialog.SelectedPath;
-            WatchCaptures();
-        });
-        var open = Make(L("Открыть папку", "Open folder"), () => Explore($"\"{RecordingFolder()}\""));
-        choose.Margin = open.Margin = new Thickness(8, 0, 0, 0);
-        DockPanel.SetDock(choose, Dock.Right);
-        DockPanel.SetDock(open, Dock.Right);
-        folder.Children.Add(choose);
-        folder.Children.Add(open);
-        var folderInfo = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        folderInfo.Children.Add(new TextBlock { Text = L("Папка видео", "Video folder"), FontWeight = FontWeights.SemiBold });
-        folderInfo.Children.Add(folderText);
-        folder.Children.Add(folderInfo);
-        page.Children.Add(CardOf(folder));
+        page.Children.Add(FolderCard(L("Папка видео", "Video folder"), L("Выберите папку для видеозаписей", "Choose a folder for recordings"), RecordingFolder, RecordingFolderFile));
+        page.Children.Add(FolderCard(L("Папка скриншотов", "Screenshot folder"), L("Выберите папку для скриншотов", "Choose a folder for screenshots"), ShotFolder, ShotFolderFile));
 
         reload = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
         reload.Tick += (_, _) => { reload.Stop(); LoadRecent(); };
@@ -104,7 +117,6 @@ public partial class MainWindow
     {
         watchers.ForEach(w => w.Dispose());
         watchers.Clear();
-        Directory.CreateDirectory(ShotFolder());
         foreach (var path in new[] { RecordingFolder(), ShotFolder() }.Distinct())
         {
             var watcher = new FileSystemWatcher(path) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.LastWrite };

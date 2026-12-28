@@ -585,5 +585,7 @@
  "События компьютера": "Computer events",
  "Замер до и после": "Before and after measurement",
  "Процессы и занятая память": "Processes and memory used",
- "Место на дисках и температура видеокарты": "Disk space and GPU temperature"
+ "Место на дисках и температура видеокарты": "Disk space and GPU temperature",
+ "Папка скриншотов": "Screenshot folder",
+ "Выберите папку для скриншотов": "Choose a folder for screenshots"
 }
