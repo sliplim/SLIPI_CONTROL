@@ -27,7 +27,7 @@ public partial class MainWindow : Window
     void Run(object s, RoutedEventArgs e)
     {
         var part = ((string)((FrameworkElement)s).Tag).Split(';');   // файл; аргументы; runas
-        if (MessageBox.Show("Выполнить действие?", "SLIPI CONTROL", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(Tr.T("Выполнить действие?"), "SLIPI CONTROL", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
         Process.Start(new ProcessStartInfo(part[0], part[1]) { UseShellExecute = true, Verb = part[2] });
     }
     void Shut(object s, RoutedEventArgs e) => Close();

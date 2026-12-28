@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -11,45 +11,11 @@ using System.Windows.Interop;
 using System.Windows.Media;
 namespace SlipiControl;
 
-public class Tr : IValueConverter
-{
-    static string LangFile => Path.Combine(App.DataDir, "lang.txt");
-    public static bool English { get; } = File.Exists(LangFile) && File.ReadAllText(LangFile) == "en";
-    public static void Save(string lang) => File.WriteAllText(LangFile, lang);
-    static readonly Dictionary<string, string> Words = new(StringComparer.Ordinal)
-    {
-        ["Обзор"]="Home", ["Игры"]="Games", ["Оптимизация"]="Optimize", ["Очистка"]="Cleanup", ["Диагностика"]="Diagnostics",
-        ["Прицелы"]="Crosshairs", ["Библиотека"]="Library", ["Конструктор"]="Editor",
-        ["Персонализация"]="Personalize", ["История"]="History", ["Запись"]="Capture", ["Настройки"]="Settings",
-        ["Процессор"]="CPU", ["Память"]="Memory", ["Накопители"]="Storage", ["Видеокарта"]="GPU", ["Сеть"]="Network",
-        ["Настройки Windows"]="Windows settings", ["Автозагрузка"]="Startup", ["Процессы"]="Processes", ["Задачи запуска"]="Startup tasks",
-        ["Временные файлы"]="Temp files", ["Крупные файлы"]="Large files", ["Программы"]="Apps", ["Приложения Windows"]="Windows apps",
-        ["Место и копии"]="Disk & backup", ["Мониторинг"]="Monitoring", ["Компьютер"]="Computer", ["Инструменты"]="Tools",
-        ["Запустить  ›"]="Run  ›", ["Открыть  ›"]="Open  ›", ["Анализ  ›"]="Analyze  ›", ["Мой ПК  ›"]="My PC  ›", ["Закрыть"]="Close",
-        ["Применить к отмеченным"]="Apply to selected", ["Обновить"]="Refresh", ["Завершить"]="End task", ["Удалить отмеченные"]="Delete selected",
-        ["Найти временные файлы"]="Find temp files", ["Выбрать обои"]="Choose wallpaper", ["Применить обои"]="Apply wallpaper",
-        ["Быстрое отключение"]="Quick toggles", ["Анализ нагрузки"]="Load analysis", ["С возвращением,"]="Welcome back,",
-        ["Виджет FPS"]="FPS widget", ["Чёрный ящик"]="Black box", ["Дневник"]="Diary", ["Прогноз"]="Forecast"
-    };
-    public static string T(string text)
-    {
-        if (!English || text == null) return text;
-        if (Words.TryGetValue(text, out var word)) return word;
-        var split = text.IndexOf("  ", StringComparison.Ordinal);   // «значок  текст»
-        return split > 0 && Words.TryGetValue(text[(split + 2)..], out var tail) ? text[..(split + 2)] + tail : text;
-    }
-    public object Convert(object value, Type type, object p, CultureInfo c) => T(value as string);
-    public object ConvertBack(object value, Type type, object p, CultureInfo c) => value;
-}
-
 public partial class MainWindow
 {
-    [DllImport("user32.dll")] static extern bool RegisterHotKey(nint hwnd, int id, uint modifiers, uint key);
-    [DllImport("user32.dll")] static extern bool UnregisterHotKey(nint hwnd, int id);
-
     static readonly (string Id, string Name, int Mods, int Key)[] Binds =
-        [("record", "Запись экрана", 3, 0x52), ("widget", "Виджет FPS", 3, 0x46), ("cross", "Прицел", 3, 0x58),
-         ("shot", "Скриншот", 3, 0x53), ("box", "Чёрный ящик", 3, 0x42)];
+        [("record", "Запись экрана", 0, 0x78), ("widget", "Виджет FPS", 0, 0x77), ("cross", "Прицел", 0, 0x76),
+         ("shot", "Скриншот", 0, 0x79), ("box", "Чёрный ящик", 0, 0x75)];   // F9, F8, F7, F10, F6
     object recorder;
     TextBlock studioStatus;
 
@@ -58,18 +24,17 @@ public partial class MainWindow
     {
         var file = BindFile(Binds[i].Id);
         var parts = File.Exists(file) ? File.ReadAllText(file).Split(',') : [];
-        return parts.Length == 2 && int.TryParse(parts[0], out var m) && int.TryParse(parts[1], out var k) ? (m, k) : (Binds[i].Mods, Binds[i].Key);
+        // Старые сочетания с Ctrl/Alt заменяются клавишей по умолчанию; 0 — не назначено.
+        return parts.Length == 2 && parts[0] == "0" && int.TryParse(parts[1], out var k) ? (0, k) : (0, Binds[i].Key);
     }
-    static string Describe((int Mods, int Key) b) => ((b.Mods & 2) != 0 ? "Ctrl+" : "") + ((b.Mods & 1) != 0 ? "Alt+" : "")
-        + ((b.Mods & 4) != 0 ? "Shift+" : "") + KeyInterop.KeyFromVirtualKey(b.Key);
-
-    bool Register(int i)
+    static string Describe((int Mods, int Key) b)
     {
-        var handle = new WindowInteropHelper(this).Handle;
-        var (mods, key) = Bind(i);
-        UnregisterHotKey(handle, i + 10);
-        return RegisterHotKey(handle, i + 10, (uint)mods | 0x4000, (uint)key);
+        if (b.Key == 0) return Tr.English ? "Not set" : "Не назначено";
+        var key = KeyInterop.KeyFromVirtualKey(b.Key);
+        return key is >= Key.D0 and <= Key.D9 ? ((int)(key - Key.D0)).ToString() : key.ToString();
     }
+
+    static bool Register(int i) => true;   // клавиши ловит общий перехватчик из Loc.cs
 
     void Status(string text) { if (studioStatus != null) studioStatus.Text = text; }
 
@@ -87,7 +52,7 @@ public partial class MainWindow
         {
             File.AppendAllText(Path.Combine(App.DataDir, "log.txt"), $"{DateTime.Now:s} {id}: {e}\n");
             Status("Не получилось: " + e.Message);
-            if (id == "record" && MessageBox.Show("Запись не запустилась. Возможно, нужен Visual C++ Redistributable. Открыть его загрузку у Microsoft?",
+            if (id == "record" && MessageBox.Show(Tr.T("Запись не запустилась. Возможно, нужен Visual C++ Redistributable. Открыть его загрузку у Microsoft?"),
                 "SLIPI CONTROL", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                 Process.Start(new ProcessStartInfo("https://aka.ms/vs/17/release/vc_redist.x64.exe") { UseShellExecute = true });
         }
@@ -141,10 +106,11 @@ public partial class MainWindow
         };
         var active = ScreenRecorderLib.Recorder.CreateRecorder(options);
         active.OnRecordingComplete += (sender, e) => Dispatcher.BeginInvoke(() => Status("Видео сохранено: " + e.FilePath));
-        active.OnRecordingFailed += (sender, e) => Dispatcher.BeginInvoke(() => { recorder = null; Title = "SLIPI CONTROL"; Status("Ошибка записи: " + e.Error); });
+        active.OnRecordingFailed += (sender, e) => Dispatcher.BeginInvoke(() => { recorder = null; Title = "SLIPI CONTROL"; UpdateRecordButton(); Status("Ошибка записи: " + e.Error); });
         active.Record(RecordingFile());
         recorder = active;
         Title = "● SLIPI CONTROL";
+        UpdateRecordButton();
         Status("Идёт запись. Нажмите бинд или кнопку ещё раз, чтобы остановить.");
         System.Media.SystemSounds.Asterisk.Play();
     }
@@ -154,6 +120,7 @@ public partial class MainWindow
         ((ScreenRecorderLib.Recorder)recorder).Stop();
         recorder = null;
         Title = "SLIPI CONTROL";
+        UpdateRecordButton();
         System.Media.SystemSounds.Exclamation.Play();
     }
 
@@ -236,101 +203,28 @@ public partial class MainWindow
 
     void InitStudio()
     {
-        var capture = new StackPanel();
-        capture.Children.Add(Head(Tr.English ? "Screen recording" : "Запись экрана со звуком"));
-        capture.Children.Add(Make(Tr.English ? "Start / stop recording" : "Начать / остановить запись", () => Do("record")));
-        var mic = new CheckBox { Content = Tr.English ? "Record microphone" : "Записывать микрофон", IsChecked = File.Exists(Path.Combine(App.DataDir, "mic.txt")) };
-        mic.Click += (sender, e) => { var f = Path.Combine(App.DataDir, "mic.txt"); if (mic.IsChecked == true) File.WriteAllText(f, "1"); else File.Delete(f); };
-        capture.Children.Add(mic);
-        capture.Children.Add(Make(Tr.English ? "Screenshot" : "Скриншот", () => Do("shot")));
-
-        capture.Children.Add(Head(Tr.English ? "Save location" : "Папка сохранения видео"));
-        var folderText = new TextBox
-        {
-            Text = RecordingFolder(), Width = 430, MinWidth = 240,
-            Padding = new Thickness(8, 6, 8, 6), Foreground = Brushes.White,
-            Background = new SolidColorBrush(Color.FromRgb(39, 35, 47)),
-            BorderThickness = new Thickness(0), IsReadOnly = true
-        };
-        capture.Children.Add(folderText);
-        capture.Children.Add(Make(Tr.English ? "Choose folder" : "Выбрать папку", () =>
-        {
-            using var dialog = new System.Windows.Forms.FolderBrowserDialog
-            {
-                Description = Tr.English ? "Choose a folder for recordings" : "Выберите папку для видеозаписей",
-                SelectedPath = Directory.Exists(folderText.Text) ? folderText.Text : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
-                ShowNewFolderButton = true
-            };
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-            {
-                Directory.CreateDirectory(dialog.SelectedPath);
-                File.WriteAllText(RecordingFolderFile, dialog.SelectedPath);
-                folderText.Text = dialog.SelectedPath;
-                Status("Папка записи: " + dialog.SelectedPath);
-            }
-        }));
-        studioStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
-        capture.Children.Add(studioStatus);
-
         var settings = new StackPanel();
-        settings.Children.Add(Head(Tr.English ? "Hotkeys: click a field and press a combination" : "Бинды: щёлкните по полю и нажмите сочетание"));
-        for (var n = 0; n < Binds.Length; n++)
+        settings.Children.Add(Head(Tr.English ? "Hotkeys: click a field and press a key. It works in every app" : "Бинды: щёлкните по полю и нажмите клавишу. Она действует во всех программах"));
+        for (var i = 0; i < Binds.Length; i++)
         {
-            var i = n;
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-            var box = new TextBox { Text = Describe(Bind(i)), IsReadOnly = true, Width = 200, Padding = new Thickness(8, 5, 8, 5), Foreground = Brushes.White,
-                Background = new SolidColorBrush(Color.FromRgb(39, 35, 47)), BorderThickness = new Thickness(0) };
-            box.PreviewKeyDown += (sender, e) =>
-            {
-                var key = e.Key == Key.System ? e.SystemKey : e.Key;
-                if (key is Key.Tab or Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin) return;
-                e.Handled = true;
-                var mods = (int)Keyboard.Modifiers;
-                if (mods == 0 && (key < Key.F1 || key > Key.F11)) { box.Text = Tr.English ? "Add Ctrl or Alt" : "Добавьте Ctrl или Alt"; return; }
-                File.WriteAllText(BindFile(Binds[i].Id), $"{mods},{KeyInterop.VirtualKeyFromKey(key)}");
-                box.Text = Register(i) ? Describe(Bind(i)) : Tr.English ? "Already taken" : "Сочетание занято";
-            };
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
             row.Children.Add(new TextBlock { Text = Tr.T(Binds[i].Name), Width = 180, VerticalAlignment = VerticalAlignment.Center });
-            row.Children.Add(box);
+            row.Children.Add(HotkeyField(i));
             settings.Children.Add(row);
         }
         settings.Children.Add(Head("Язык / Language"));
         foreach (var (name, code) in new[] { ("Русский", "ru"), ("English", "en") })
-            settings.Children.Add(Make(name, () =>
-            {
-                Tr.Save(code);
-                if (MessageBox.Show("Перезапустить сейчас? / Restart now?", "SLIPI CONTROL", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-                Process.Start(new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = true });
-                Close();
-            }));
+            settings.Children.Add(Make(name, () => Tr.Save(code)));
         settings.Children.Add(Head(Tr.English ? "Updates" : "Обновление"));
         settings.Children.Add(Make(Tr.English ? "Check for updates" : "Проверить обновление",
             async () => await ((MainViewModel)DataContext).CheckUpdate(true)));
 
-        Tabs.Items.Add(Page("Запись", "\uE714", capture));
+        Tabs.Items.Add(CreateRecordingPage());
         Tabs.Items.Add(CreateCrosshairPage());
         Tabs.Items.Add(Page("Настройки", "\uE713", settings));
         AddDiagnosticTools();
-        Loaded += (sender, e) => { if (Tr.English) Translate(this); };
+        Loaded += (sender, e) => Tr.Start();
         Closing += (sender, e) => { if (recorder != null) StopRecording(); };
-        SourceInitialized += (sender, e) =>
-        {
-            for (var i = 0; i < Binds.Length; i++) Register(i);
-            HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook((nint h, int message, nint w, nint l, ref bool handled) =>
-            {
-                var i = (int)w - 10;
-                if (message == 0x0312 && i >= 0 && i < Binds.Length) Do(Binds[i].Id);
-                return 0;
-            });
-        };
-    }
-
-    static void Translate(object node)
-    {
-        if (node is TextBlock text && !BindingOperations.IsDataBound(text, TextBlock.TextProperty) && Tr.T(text.Text) != text.Text) text.Text = Tr.T(text.Text);
-        if (node is Button { Content: string label } button) button.Content = Tr.T(label);
-        if (node is TabItem { Header: string header, Parent: TabControl { Name: not "Tabs" } } tab) tab.Header = Tr.T(header);
-        if (node is DependencyObject parent)
-            foreach (var child in LogicalTreeHelper.GetChildren(parent)) Translate(child);
+        SourceInitialized += (sender, e) => StartHotkeys();
     }
 }

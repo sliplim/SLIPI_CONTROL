@@ -37,7 +37,7 @@ public partial class MainViewModel
         }
         catch (Exception e)
         {
-            if (manual) MessageBox.Show("Не удалось проверить или установить обновление: " + e.Message, "SLIPI CONTROL");
+            if (manual) MessageBox.Show(Tr.T("Не удалось проверить или установить обновление: ") + e.Message, "SLIPI CONTROL");
         }
     }
 }

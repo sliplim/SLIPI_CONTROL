@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -37,30 +37,7 @@ public partial class MainWindow
     }
 
     // та же клавиша, что и в «Настройках»
-    FrameworkElement CrosshairHotkeyField()
-    {
-        const int index = 2;
-        var box = Ui.Input(Describe(Bind(index)));
-        box.IsReadOnly = true;
-        box.ToolTip = Ui.L("Щёлкните и нажмите сочетание", "Click and press a combination");
-        box.PreviewKeyDown += (_, e) =>
-        {
-            var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-            if (key is System.Windows.Input.Key.Tab or System.Windows.Input.Key.LeftCtrl or System.Windows.Input.Key.RightCtrl
-                or System.Windows.Input.Key.LeftAlt or System.Windows.Input.Key.RightAlt or System.Windows.Input.Key.LeftShift
-                or System.Windows.Input.Key.RightShift or System.Windows.Input.Key.LWin) return;
-            e.Handled = true;
-            var mods = (int)System.Windows.Input.Keyboard.Modifiers;
-            if (mods == 0 && (key < System.Windows.Input.Key.F1 || key > System.Windows.Input.Key.F11))
-            {
-                box.Text = Ui.L("Добавьте Ctrl или Alt", "Add Ctrl or Alt");
-                return;
-            }
-            System.IO.File.WriteAllText(BindFile(Binds[index].Id), $"{mods},{System.Windows.Input.KeyInterop.VirtualKeyFromKey(key)}");
-            box.Text = Register(index) ? Describe(Bind(index)) : Ui.L("Сочетание занято", "Already taken");
-        };
-        return box;
-    }
+    FrameworkElement CrosshairHotkeyField() => HotkeyField(2);
 
     void ToggleCrosshairOverlay()
     {

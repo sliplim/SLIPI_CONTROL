@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <Platform>x64</Platform>
@@ -22,4 +22,5 @@
   <ItemGroup><PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" /></ItemGroup>
   <ItemGroup><Resource Include="slipi.ico" /></ItemGroup>
   <ItemGroup><Using Remove="System.Windows.Forms" /><Using Remove="System.Drawing" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="lang\*.json" LogicalName="lang.%(Filename).json" WithCulture="false" /></ItemGroup>
 </Project>

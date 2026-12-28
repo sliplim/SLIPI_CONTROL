@@ -26,7 +26,7 @@ static class Fps
         var tool = Path.Combine(App.DataDir, "PresentMon.exe");
         if (!File.Exists(tool))
         {
-            if (MessageBox.Show("Для FPS скачать PresentMon (Intel) с официального GitHub?", "SLIPI CONTROL",
+            if (MessageBox.Show(Tr.T("Для FPS скачать PresentMon (Intel) с официального GitHub?"), "SLIPI CONTROL",
                 MessageBoxButton.YesNo) != MessageBoxResult.Yes) return "FPS: PresentMon не установлен";
             using var http = new HttpClient();
             http.DefaultRequestHeaders.UserAgent.ParseAdd("SLIPI-CONTROL");
@@ -138,7 +138,7 @@ public partial class MainWindow
         {
             problem = await Fps.Start();
             if (widget != window) Fps.Stop();
-            else if (!Environment.IsPrivilegedProcess && MessageBox.Show("Для счётчика FPS нужны права администратора. Перезапустить программу?",
+            else if (!Environment.IsPrivilegedProcess && MessageBox.Show(Tr.T("Для счётчика FPS нужны права администратора. Перезапустить программу?"),
                 "SLIPI CONTROL", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                 vm.Admin.Execute(null);
         }

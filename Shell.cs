@@ -18,6 +18,7 @@ public partial class MainWindow
         };
         void Restore() { Show(); WindowState = WindowState.Normal; Activate(); }
         tray.DoubleClick += (_, _) => Restore();
+        tray.ContextMenuStrip.Opening += (_, _) => { foreach (Forms.ToolStripItem item in tray.ContextMenuStrip.Items) item.Text = Tr.T(item.Text); };
         tray.ContextMenuStrip.Items.Add("Открыть", null, (_, _) => Restore());
         tray.ContextMenuStrip.Items.Add("Мини-виджет", null, (_, _) => ToggleWidget());
         tray.ContextMenuStrip.Items.Add("Выход", null, (_, _) => Close());

@@ -95,7 +95,7 @@ class LiveWallpaper : Window
                 return true;
             }, 0);
             if (worker == 0) worker = FindWindowEx(progman, 0, "WorkerW", null);   // Windows 11 24H2+
-            if (worker == 0) { MessageBox.Show("Эта версия Windows не дала встроить живые обои.", "SLIPI CONTROL"); Close(); return; }
+            if (worker == 0) { MessageBox.Show(Tr.T("Эта версия Windows не дала встроить живые обои."), "SLIPI CONTROL"); Close(); return; }
             var me = new WindowInteropHelper(this).Handle;
             SetParent(me, worker);
             SetWindowPos(me, 0, 0, 0, GetSystemMetrics(78), GetSystemMetrics(79), 0x14);
