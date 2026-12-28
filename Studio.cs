@@ -15,7 +15,7 @@ public partial class MainWindow
 {
     static readonly (string Id, string Name, int Mods, int Key)[] Binds =
         [("record", "Запись экрана", 0, 0x78), ("widget", "Виджет FPS", 0, 0x77), ("cross", "Прицел", 0, 0x76),
-         ("shot", "Скриншот", 0, 0x79), ("box", "Чёрный ящик", 0, 0x75)];   // F9, F8, F7, F10, F6
+         ("shot", "Скриншот", 0, 0x79), ("box", "Чёрный ящик", 0, 0x75), ("replay", "Сохранить повтор", 0, 0x73)];   // F9, F8, F7, F10, F6
     object recorder;
     TextBlock studioStatus;
 
@@ -48,6 +48,7 @@ public partial class MainWindow
             else if (id == "widget") ToggleWidget();
             else if (id == "cross") Crosshair();
             else if (id == "shot") Shot();
+            else if (id == "replay") _ = SaveReplay();
             else ((MainViewModel)DataContext).Hotkey();
         }
         catch (Exception e)
@@ -79,26 +80,13 @@ public partial class MainWindow
     void Record()
     {
         if (recorder != null) { StopRecording(); return; }
+        if (replay != null) { Status(L("Сначала выключите повтор на вкладке «Клипы».", "Turn replay off in the Clips tab first.")); return; }
         StartRecording(File.Exists(Path.Combine(App.DataDir, "mic.txt")));
     }
 
     void StartRecording(bool microphone)
     {
-        var audioSources = new List<ScreenRecorderLib.AudioSourceBase>
-        {
-            ScreenRecorderLib.LoopbackAudioSource.Default
-        };
-        if (microphone)
-            audioSources.Add(ScreenRecorderLib.CaptureAudioSource.Default);
-
-        var options = new ScreenRecorderLib.RecorderOptions
-        {
-            AudioOptions = new ScreenRecorderLib.AudioOptions
-            {
-                IsAudioEnabled = true,
-                AudioSources = audioSources
-            }
-        };
+        var options = ClipOptions(microphone);
         var active = ScreenRecorderLib.Recorder.CreateRecorder(options);
         active.OnRecordingComplete += (sender, e) => Dispatcher.BeginInvoke(() => Status("Видео сохранено: " + e.FilePath));
         active.OnRecordingFailed += (sender, e) => Dispatcher.BeginInvoke(() => { recorder = null; Title = "SLIPI CONTROL"; UpdateRecordButton(); Status("Ошибка записи: " + e.Error); });
@@ -221,6 +209,7 @@ public partial class MainWindow
         AddExtraSettings(settings);
         Tabs.Items.Add(CreateRecordingPage());
         Tabs.Items.Add(CreateCrosshairPage());
+        InitClips();
         Tabs.Items.Add(Page("Настройки", "\uE713", settings));
         AddDiagnosticTools();
         Loaded += (sender, e) => Tr.Start();

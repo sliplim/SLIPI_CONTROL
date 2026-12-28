@@ -162,32 +162,6 @@ public partial class MainViewModel
             + (result.Count > 0 ? string.Join("\n", result) : "Изменений в программах, драйверах и автозагрузке нет.");
     }
 
-    string Passport()
-    {
-        var data = new byte[4 * 1024 * 1024];
-        var runs = Environment.ProcessorCount * 16;
-        var watch = Stopwatch.StartNew();
-        Parallel.For(0, runs, _ => SHA256.HashData(data));
-        var speed = runs * 4 / watch.Elapsed.TotalSeconds;
-        var visual = new DrawingVisual();
-        using (var dc = visual.RenderOpen())
-        {
-            dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(8, 9, 12), Color.FromRgb(28, 34, 70), 45), null, new Rect(0, 0, 1200, 630));
-            FormattedText Text(string s, double size) => new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                new Typeface("Segoe UI"), size, Brushes.White, 1.0) { MaxTextWidth = 1080 };
-            dc.DrawText(Text("SLIPI CONTROL · паспорт ПК", 46), new Point(60, 60));
-            dc.DrawText(Text($"{Hardware}\n\nТест процессора (SHA-256, все потоки): {speed:0} МБ/с\n{DateTime.Now:d}", 27), new Point(60, 180));
-        }
-        var bitmap = new RenderTargetBitmap(1200, 630, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        var png = new PngBitmapEncoder();
-        png.Frames.Add(BitmapFrame.Create(bitmap));
-        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SLIPI_passport.png");
-        using (var stream = File.Create(file)) png.Save(stream);
-        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
-        return "Паспорт сохранён: " + file;
-    }
-
     static string Diary() => "Дневник компьютера, новое сверху:\n\n"
         + string.Join("\n", ReadData("diary.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries).AsEnumerable().Reverse().Take(200));
 }

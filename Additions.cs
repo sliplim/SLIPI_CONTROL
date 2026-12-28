@@ -13,6 +13,7 @@ public partial class MainWindow
     // Перед обновлением: остановить запись и дождаться сохранения файла.
     public async Task PrepareExit()
     {
+        if (replay != null) await EndSegment();
         if (recorder != null) StopRecording();
         if (recordingDone != null) await Task.WhenAny(recordingDone.Task, Task.Delay(15000));
     }

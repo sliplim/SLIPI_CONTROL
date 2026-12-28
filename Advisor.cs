@@ -8,38 +8,6 @@ public partial class MainViewModel
 {
     public string Since { get; set; } = DateTime.Today.AddDays(-3).ToString("d");
 
-    string Health100()
-    {
-        var score = 100;
-        var lines = new List<string>();
-        void Minus(bool bad, int points, string why) { if (bad) { score -= points; lines.Add($"−{points}: {why}"); } }
-        foreach (var d in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
-            Minus(d.TotalFreeSpace < d.TotalSize / 10, 15, $"на диске {d.Name} меньше 10% свободного места (раздел «Крупные файлы»)");
-        Minus(RamLoad > 85, 15, "память занята больше чем на 85% (раздел «Процессы»)");
-        Minus(tempCpu > 85 || tempGpu > 85, 20, "высокая температура (проверьте охлаждение)");
-        var startup = StartupService.Load().Count(s => s.Enabled);
-        Minus(startup > 10, 10, $"в автозагрузке {startup} программ (раздел «Автозагрузка»)");
-        var broken = Wmi("SELECT Name FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0").Count();
-        Minus(broken > 0, 10, $"устройств с ошибками: {broken} (кнопка «Мой компьютер»)");
-        return $"Здоровье ПК: {Math.Max(0, score)} из 100\n\n" + (lines.Count > 0 ? string.Join("\n", lines) : "Замечаний по этим проверкам нет.");
-    }
-
-    string Upgrade()
-    {
-        if (box.Count < 120) return "Нужно хотя бы 10 минут записи. Поиграйте с открытым SLIPI CONTROL и повторите.";
-        double Share(Func<Sample, bool> test) => 100.0 * box.Count(test) / box.Count;
-        var gpu = Share(s => s.Gpu > 90);
-        var cpu = Share(s => s.Cpu > 85);
-        var ram = Share(s => s.Ram > 85);
-        var advice = ram > 20 ? "Первым делом стоит добавить оперативную память."
-            : gpu > 30 && gpu >= cpu ? "Чаще всего всё упирается в видеокарту."
-            : cpu > 30 ? "Чаще всего всё упирается в процессор."
-            : "Явного узкого места в записях нет, апгрейд пока не напрашивается.";
-        return $"Советник по апгрейду (записи за {box.Count / 12} мин)\n\nВидеокарта загружена выше 90%: {gpu:0}% времени\n"
-            + $"Процессор выше 85%: {cpu:0}% времени\nПамять выше 85%: {ram:0}% времени\n\n{advice}\n"
-            + "Это оценка по общей загрузке: игры, нагружающие одно-два ядра, могут упираться в процессор и при меньших цифрах.";
-    }
-
     static string Games()
     {
         var rows = ReadData("games.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim().Split('|')).ToList();
