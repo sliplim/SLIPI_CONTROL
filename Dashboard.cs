@@ -70,28 +70,37 @@ public class Tweak(string title, string about, string service, (string Key, stri
         get => service != null
             ? Registry.GetValue($@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\{service}", "Start", 2) is 4
             : values.All(v => Equals(Registry.GetValue(@"HKEY_CURRENT_USER\" + v.Key, v.Name, null), v.Off));
-        set
-        {
-            try
-            {
-                Apply(value);
-                System.IO.File.AppendAllText(System.IO.Path.Combine(App.DataDir, "diary.txt"),
-                    $"{DateTime.Now:g}: {title}: {(value ? "применено" : "возвращено")}\n");
-            }
-            catch (Exception e) { MessageBox.Show(Tr.T("Не удалось изменить: ") + e.Message, "SLIPI CONTROL"); }
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Off)));
-        }
+        set => _ = Change(value);
     }
 
-    void Apply(bool off)
+    async Task Change(bool value)
+    {
+        try
+        {
+            await Apply(value);
+            System.IO.File.AppendAllText(System.IO.Path.Combine(App.DataDir, "diary.txt"),
+                $"{DateTime.Now:g}: {title}: {(value ? "применено" : "возвращено")}\n");
+        }
+        catch (Exception e) { MessageBox.Show(Tr.T("Не удалось изменить: ") + e.Message, "SLIPI CONTROL"); }
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Off)));
+    }
+
+    async Task Apply(bool off)
     {
         if (service != null)
         {
+            // запоминаем прежний тип запуска и возвращаем именно его
+            using var saved = Registry.CurrentUser.CreateSubKey(@"Software\SLIPI CONTROL\Services");
+            using var info = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Services\{service}");
+            if (off && info?.GetValue("Start") is int start && start != 4)
+                saved.SetValue(service, start == 3 ? "demand" : info.GetValue("DelayedAutostart") is 1 ? "delayed-auto" : "auto");
+            var previous = saved.GetValue(service) as string ?? (service == "MapsBroker" ? "delayed-auto" : "auto");
+            if (previous is not ("auto" or "demand" or "delayed-auto")) previous = "demand";
             var command = off ? $"sc config {service} start= disabled & sc stop {service}"
-                              : $"sc config {service} start= auto & sc start {service}";
+                : $"sc config {service} start= {previous}" + (previous == "demand" ? "" : $" & sc start {service}");
             using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c " + command)
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
-            process.WaitForExit();
+            await process.WaitForExitAsync();
             return;
         }
         using var backup = Registry.CurrentUser.CreateSubKey(@"Software\SLIPI CONTROL\Backup");

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows;
 namespace SlipiControl;
@@ -24,14 +25,23 @@ public partial class MainViewModel
                 if (manual) MessageBox.Show($"У вас последняя версия ({current.ToString(3)}).", "SLIPI CONTROL");
                 return;
             }
-            var url = json.RootElement.GetProperty("assets").EnumerateArray()
-                .Where(a => a.GetProperty("name").GetString() == "SLIPI_CONTROL_Setup.exe")
-                .Select(a => a.GetProperty("browser_download_url").GetString()).FirstOrDefault();
+            var asset = json.RootElement.GetProperty("assets").EnumerateArray()
+                .FirstOrDefault(a => a.GetProperty("name").GetString() == "SLIPI_CONTROL_Setup.exe");
+            if (asset.ValueKind != JsonValueKind.Object) return;
+            var url = asset.GetProperty("browser_download_url").GetString();
+            var digest = asset.TryGetProperty("digest", out var d) ? d.GetString() : null;
             if (url == null || !url.StartsWith($"https://github.com/{Repo}/", StringComparison.OrdinalIgnoreCase)) return;
             if (!Ask($"Вышла версия {tag}. Скачать и установить сейчас?")) return;
             Say("Скачиваю обновление…");
             var file = Path.Combine(Path.GetTempPath(), "SLIPI_CONTROL_Setup.exe");
-            await File.WriteAllBytesAsync(file, await http.GetByteArrayAsync(url));
+            var data = await http.GetByteArrayAsync(url);
+            if (!string.Equals(digest, "sha256:" + Convert.ToHexString(SHA256.HashData(data)), StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(Tr.English ? "The download failed the checksum test. Nothing was installed." : "Скачанный файл не прошёл проверку контрольной суммы. Ничего не установлено.", "SLIPI CONTROL");
+                return;
+            }
+            await File.WriteAllBytesAsync(file, data);
+            if (Application.Current.MainWindow is MainWindow window) await window.PrepareExit();
             Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
             Application.Current.Shutdown();
         }

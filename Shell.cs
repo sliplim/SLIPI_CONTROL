@@ -41,6 +41,7 @@ public partial class MainWindow
         timer.Start();
         _ = Task.Run(MainViewModel.SaveState);
         InitStudio();
+        if (Environment.GetCommandLineArgs().Contains("--tray")) Loaded += (_, _) => Hide();
         Loaded += async (_, _) => await ((MainViewModel)DataContext).CheckUpdate(false);
     }
 

@@ -102,6 +102,10 @@ public partial class MainWindow
         var active = ScreenRecorderLib.Recorder.CreateRecorder(options);
         active.OnRecordingComplete += (sender, e) => Dispatcher.BeginInvoke(() => Status("Видео сохранено: " + e.FilePath));
         active.OnRecordingFailed += (sender, e) => Dispatcher.BeginInvoke(() => { recorder = null; Title = "SLIPI CONTROL"; UpdateRecordButton(); Status("Ошибка записи: " + e.Error); });
+        recordingDone = new TaskCompletionSource();
+        var done = recordingDone;
+        active.OnRecordingComplete += (sender, e) => done.TrySetResult();
+        active.OnRecordingFailed += (sender, e) => done.TrySetResult();
         active.Record(RecordingFile());
         recorder = active;
         Title = "● SLIPI CONTROL";
@@ -214,6 +218,7 @@ public partial class MainWindow
         settings.Children.Add(Make(Tr.English ? "Check for updates" : "Проверить обновление",
             async () => await ((MainViewModel)DataContext).CheckUpdate(true)));
 
+        AddExtraSettings(settings);
         Tabs.Items.Add(CreateRecordingPage());
         Tabs.Items.Add(CreateCrosshairPage());
         Tabs.Items.Add(Page("Настройки", "\uE713", settings));

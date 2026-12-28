@@ -126,7 +126,9 @@ public partial class MainWindow
         timer.Tick += async (_, _) =>
         {
             fps.Text = Tr.T(problem) ?? $"FPS {Fps.Current()}";
-            rest.Text = $"{vm.WidgetText}   {vm.PingText}";
+            rest.Text = WidgetLine(vm);
+            fps.FontSize = rest.FontSize = Number("size", 12);
+            ((Border)window.Content).Background = new SolidColorBrush(Color.FromArgb((byte)Math.Clamp(Number("alpha", 150), 30, 255), 0, 0, 0));
             window.Topmost = true;
             if (ticks++ % 2 == 0) await vm.PingOnce();
         };
