@@ -108,8 +108,16 @@ public partial class MainViewModel : INotifyPropertyChanged
         history.Add(value);
     }
 
+    int skipped;
+    long lastTick = Environment.TickCount64;
+
     void Tick()
     {
+        // Окно в трее и виджета нет: достаточно раза в 5 секунд.
+        if (Application.Current.Windows.OfType<Window>().All(w => !w.IsVisible) && ++skipped < 5) return;
+        skipped = 0;
+        var seconds = Math.Max(1, (Environment.TickCount64 - lastTick) / 1000.0);
+        lastTick = Environment.TickCount64;
         var (i, t) = SystemService.CpuTimes();
         var cpu = t == total ? 0 : Math.Clamp(100.0 * (1 - (double)(i - idle) / (t - total)), 0, 100);
         (idle, total) = (i, t);
@@ -118,8 +126,8 @@ public partial class MainViewModel : INotifyPropertyChanged
         Push(RamHistory, mem.MemoryLoad);
 
         var (r, s) = SystemService.NetworkBytes();
-        var down = Math.Max(0, r - rx) / 1024.0;
-        var up = Math.Max(0, s - tx) / 1024.0;
+        var down = Math.Max(0, r - rx) / 1024.0 / seconds;
+        var up = Math.Max(0, s - tx) / 1024.0 / seconds;
         (rx, tx) = (r, s);
 
         const double GB = 1073741824.0;

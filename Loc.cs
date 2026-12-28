@@ -17,10 +17,12 @@ public class Tr : IValueConverter
     static readonly Dictionary<string, string> Words = Load("en");
     static readonly Dictionary<string, string> Back = Words.GroupBy(p => p.Value).ToDictionary(g => g.Key, g => g.First().Key);
     static DispatcherTimer timer;
+    static bool needed = English;   // на русском без переключений переводить нечего
 
     static Dictionary<string, string> Load(string code)
     {
         using var stream = typeof(Tr).Assembly.GetManifestResourceStream($"lang.{code}.json");
+        if (stream == null) return [];   // файл не попал в сборку: остаёмся на русском
         return JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
     }
 
@@ -40,6 +42,7 @@ public class Tr : IValueConverter
     {
         File.WriteAllText(LangFile, code);
         English = code == "en";
+        needed = true;
         ApplyAll();
     }
 
@@ -47,14 +50,16 @@ public class Tr : IValueConverter
     {
         if (timer != null) return;
         // Ловит и те тексты, что появляются позже: сообщения, списки, виджет, диалоги.
-        timer = new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (_, _) => ApplyAll(), Application.Current.Dispatcher);
+        timer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => ApplyAll(), Application.Current.Dispatcher);
         ApplyAll();
     }
 
     static void ApplyAll()
     {
+        if (!needed) return;
         var seen = new HashSet<DependencyObject>();
-        foreach (Window window in Application.Current.Windows) Walk(window, seen);
+        foreach (Window window in Application.Current.Windows)
+            if (window.IsVisible) Walk(window, seen);
     }
 
     static void Walk(DependencyObject node, HashSet<DependencyObject> seen)
@@ -117,13 +122,23 @@ public partial class MainWindow
                 if (message == 0x101 || message == 0x105) held.Remove(key);
                 else if (held.Add(key) && message == 0x100 && !hotkeysPaused
                     && !new[] { 0x10, 0x11, 0x12, 0x5B, 0x5C }.Any(m => GetAsyncKeyState(m) < 0)   // Ctrl+S и т. п. не наши
-                    && !(IsActive && Keyboard.FocusedElement is TextBox { IsReadOnly: false }))
+                    )
                     for (var i = 0; i < Binds.Length; i++)
-                        if (Bind(i).Key == key) { var id = Binds[i].Id; Dispatcher.BeginInvoke(() => Do(id)); }
+                        if (Bind(i).Key == key)
+                        {
+                            var id = Binds[i].Id;
+                            Dispatcher.BeginInvoke(() => { if (!(IsActive && Keyboard.FocusedElement is TextBox { IsReadOnly: false })) Do(id); });
+                        }
             }
             return CallNextHookEx(0, code, message, data);
         };
-        var hook = SetWindowsHookEx(13, keyHook, GetModuleHandle(null), 0);
-        Closed += (_, _) => UnhookWindowsHookEx(hook);
+        for (var i = 0; i < Binds.Length; i++) Bind(i);
+        var thread = new Thread(() =>
+        {
+            var hook = SetWindowsHookEx(13, keyHook, GetModuleHandle(null), 0);
+            Dispatcher.Run();
+            UnhookWindowsHookEx(hook);
+        }) { IsBackground = true, Priority = ThreadPriority.AboveNormal };
+        thread.Start();
     }
 }

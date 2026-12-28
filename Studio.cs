@@ -20,7 +20,9 @@ public partial class MainWindow
     TextBlock studioStatus;
 
     static string BindFile(string id) => Path.Combine(App.DataDir, $"bind-{id}.txt");
-    static (int Mods, int Key) Bind(int i)
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (int Mods, int Key)> bindCache = new();
+    static (int Mods, int Key) Bind(int i) => bindCache.GetOrAdd(i, ReadBind);
+    static (int Mods, int Key) ReadBind(int i)
     {
         var file = BindFile(Binds[i].Id);
         var parts = File.Exists(file) ? File.ReadAllText(file).Split(',') : [];

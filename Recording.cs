@@ -95,7 +95,7 @@ public partial class MainWindow
         page.Children.Add(FolderCard(L("Папка скриншотов", "Screenshot folder"), L("Выберите папку для скриншотов", "Choose a folder for screenshots"), ShotFolder, ShotFolderFile));
 
         reload = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
-        reload.Tick += (_, _) => { reload.Stop(); LoadRecent(); };
+        reload.Tick += (_, _) => { reload.Stop(); if (recorder == null && IsVisible) LoadRecent(); };
         var tab = Page("Запись", "\uE714", page);
         ((ScrollViewer)tab.Content).Loaded += (_, _) =>
         {
@@ -195,7 +195,7 @@ public partial class MainWindow
 
     void RegisterAll() => hotkeysPaused = false;
     void UnregisterAll() => hotkeysPaused = true;
-    static void SaveBind(int i, int key) => File.WriteAllText(BindFile(Binds[i].Id), $"0,{key}");
+    static void SaveBind(int i, int key) { File.WriteAllText(BindFile(Binds[i].Id), $"0,{key}"); bindCache[i] = (0, key); }
 
     static bool Forbidden(Key k) => k is Key.Tab or Key.Enter or Key.Space or Key.CapsLock or Key.NumLock or Key.Scroll or Key.LWin or Key.RWin or Key.Apps
         or Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.F12 or Key.PrintScreen
