@@ -133,14 +133,18 @@ public partial class MainViewModel
             var sensors = await Task.Run(() => new Sensors());
             while (true)
             {
-                SensorText = await Task.Run(() => sensors.Read());
+                var main = Application.Current.MainWindow;
+                var shown = main is { IsVisible: true };
+                var full = shown && main.IsActive;
+                var text = await Task.Run(() => sensors.Read(full));
+                if (full) SensorText = text;
                 Push(GpuHistory, sensors.GpuLoad);
                 GpuLoad = sensors.GpuLoad; tempCpu = sensors.CpuTemp; tempGpu = sensors.GpuTemp;
                 var gpuTemp = sensors.GpuTemp is float g ? $"{g:0} °C" : "нет датчика";
                 var cpuTemp = sensors.CpuTemp is float c ? $"{c:0} °C" : "нет датчика (нужны PawnIO и права администратора)";
                 GpuText = $"Видеокарта: {sensors.GpuLoad:0}%, {gpuTemp}. Температура CPU: {cpuTemp}";
                 Notify(nameof(SensorText), nameof(GpuText));
-                await Task.Delay(1000);
+                await Task.Delay(full ? 2000 : shown || Application.Current.Windows.Count > 1 ? 4000 : 15000);
             }
         }
         catch (Exception e)

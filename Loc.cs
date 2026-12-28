@@ -17,6 +17,8 @@ public class Tr : IValueConverter
     static readonly Dictionary<string, string> Words = Load("en");
     static readonly Dictionary<string, string> Back = Words.GroupBy(p => p.Value).ToDictionary(g => g.Key, g => g.First().Key);
     static DispatcherTimer timer;
+    static readonly KeyValuePair<string, string>[] WordPrefixes = Words.Where(p => p.Key.EndsWith(": ")).ToArray();
+    static readonly KeyValuePair<string, string>[] BackPrefixes = Back.Where(p => p.Key.EndsWith(": ")).ToArray();
     static bool needed = English;   // на русском без переключений переводить нечего
 
     static Dictionary<string, string> Load(string code)
@@ -33,8 +35,8 @@ public class Tr : IValueConverter
         if (map.TryGetValue(text, out var word)) return word;
         var split = text.IndexOf("  ", StringComparison.Ordinal);   // «значок  текст»
         if (split > 0 && map.TryGetValue(text[(split + 2)..], out var tail)) return text[..(split + 2)] + tail;
-        foreach (var p in map)   // «Скриншот сохранён: » + путь
-            if (p.Key.EndsWith(": ") && text.StartsWith(p.Key, StringComparison.Ordinal)) return p.Value + text[p.Key.Length..];
+        foreach (var p in English ? WordPrefixes : BackPrefixes)   // «Скриншот сохранён: » + путь
+            if (text.StartsWith(p.Key, StringComparison.Ordinal)) return p.Value + text[p.Key.Length..];
         return text;
     }
 
@@ -50,7 +52,7 @@ public class Tr : IValueConverter
     {
         if (timer != null) return;
         // Ловит и те тексты, что появляются позже: сообщения, списки, виджет, диалоги.
-        timer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => ApplyAll(), Application.Current.Dispatcher);
+        timer = new DispatcherTimer(TimeSpan.FromMilliseconds(1000), DispatcherPriority.Background, (_, _) => { if (Application.Current.MainWindow is { IsActive: true }) ApplyAll(); }, Application.Current.Dispatcher);
         ApplyAll();
     }
 

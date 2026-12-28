@@ -17,17 +17,26 @@ class Sensors
     public float GpuLoad;
     public float? GpuTemp, CpuTemp;
 
-    public string Read()
+    public string Read(bool full)
     {
         var lines = new List<string>();
         GpuLoad = 0; GpuTemp = null; CpuTemp = null;
-        foreach (var h in pc.Hardware) Add(h, lines);
+        // Диски и плату опрашивать дорого: только когда окно на виду и не чаще раза в 30 секунд.
+        var slow = full && Environment.TickCount64 - lastSlow > 30000;
+        if (slow) lastSlow = Environment.TickCount64;
+        foreach (var h in pc.Hardware)
+        {
+            var light = h.HardwareType is HardwareType.Cpu or HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel;
+            if (light || full) Add(h, lines, light || slow);
+        }
         return string.Join("\n", lines);
     }
 
-    void Add(IHardware h, List<string> lines)
+    long lastSlow = -30000;
+
+    void Add(IHardware h, List<string> lines, bool update)
     {
-        h.Update();
+        if (update) h.Update();
         lines.Add("\n" + h.Name);
         foreach (var s in h.Sensors)
         {
@@ -52,7 +61,7 @@ class Sensors
             };
             if (text != null) lines.Add($"   {s.Name}: {text}");
         }
-        foreach (var sub in h.SubHardware) Add(sub, lines);
+        foreach (var sub in h.SubHardware) Add(sub, lines, update);
     }
 }
 

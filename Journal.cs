@@ -19,6 +19,8 @@ public partial class MainViewModel
     static void Log(string text) => File.AppendAllText(Data("diary.txt"), $"{DateTime.Now:g}: {text}\n");
 
     // Чёрный ящик: снимок каждые 5 секунд, хранится 4 часа в памяти.
+    readonly HashSet<int> denied = [];
+
     public void Record()
     {
         var seconds = Math.Max(1, (DateTime.Now - lastRecord).TotalSeconds);
@@ -29,7 +31,7 @@ public partial class MainViewModel
         foreach (var p in Process.GetProcesses())
             using (p)
             {
-                if (p.Id == 0) continue;
+                if (p.Id == 0 || denied.Contains(p.Id)) continue;
                 try
                 {
                     var used = p.TotalProcessorTime;
@@ -38,7 +40,7 @@ public partial class MainViewModel
                     var load = (used - old).TotalSeconds / seconds / Environment.ProcessorCount * 100;
                     if (load > topCpu && p.ProcessName != game) (top, topCpu) = (p.ProcessName, load);
                 }
-                catch { }   // защищённые процессы недоступны без прав администратора
+                catch { denied.Add(p.Id); }   // защищённые процессы недоступны без прав администратора
             }
         times = next;
         box.Add(new Sample(DateTime.Now, CpuLoad, RamLoad, GpuLoad, tempCpu, tempGpu, top, topCpu));

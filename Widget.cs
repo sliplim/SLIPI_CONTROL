@@ -125,7 +125,7 @@ public partial class MainWindow
         var ticks = 0;
         timer.Tick += async (_, _) =>
         {
-            fps.Text = problem ?? $"FPS {Fps.Current()}";
+            fps.Text = Tr.T(problem) ?? $"FPS {Fps.Current()}";
             rest.Text = $"{vm.WidgetText}   {vm.PingText}";
             window.Topmost = true;
             if (ticks++ % 2 == 0) await vm.PingOnce();

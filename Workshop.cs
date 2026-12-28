@@ -37,7 +37,8 @@ public partial class MainViewModel
         pings.Enqueue(time);
         if (pings.Count > 20) pings.Dequeue();
         var lost = 100 * pings.Count(x => x < 0) / pings.Count;
-        pingText = $"   пинг {(time < 0 ? "—" : time + " мс")}, потери {lost}%";
+        var value = time < 0 ? "—" : time + (Tr.English ? " ms" : " мс");
+        pingText = Tr.English ? $"   ping {value}, loss {lost}%" : $"   пинг {value}, потери {lost}%";
         Notify(nameof(PingText));
     }
 

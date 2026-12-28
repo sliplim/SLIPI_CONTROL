@@ -102,6 +102,12 @@ public partial class MainWindow
             hint.Text = L("Клавиши — запись: ", "Keys — record: ") + Describe(Bind(0)) + L(", скриншот: ", ", screenshot: ") + Describe(Bind(3));
             WatchCaptures();
         };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) { if (watchers.Count > 0) LoadRecent(); return; }
+            recent.Children.Clear();
+            Dispatcher.BeginInvoke(() => GC.Collect(2, GCCollectionMode.Aggressive, true, true), DispatcherPriority.ApplicationIdle);
+        };
         UpdateRecordButton();
         return tab;
     }
@@ -178,7 +184,7 @@ public partial class MainWindow
         try
         {
             if (SHCreateItemFromParsingName(path, 0, typeof(IShellItemImageFactory).GUID, out var item) != 0) return null;
-            if (item.GetImage(new ThumbSize { Width = 480, Height = 270 }, 0, out var handle) != 0) return null;
+            if (item.GetImage(new ThumbSize { Width = 320, Height = 180 }, 0, out var handle) != 0) return null;
             try
             {
                 var image = Imaging.CreateBitmapSourceFromHBitmap(handle, 0, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
