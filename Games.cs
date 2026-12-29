@@ -62,10 +62,6 @@ public partial class MainWindow
         profileActions.Children.Add(Make(L("Импорт профилей", "Import profiles"), ImportGameProfiles));
         profileActions.Children.Add(Make(L("Экспорт профилей", "Export profiles"), ExportGameProfiles));
         GameLibrary.Children.Add(profileActions);
-        var profileActions = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        profileActions.Children.Add(Make(L("Импорт профилей", "Import profiles"), ImportGameProfiles));
-        profileActions.Children.Add(Make(L("Экспорт профилей", "Export profiles"), ExportGameProfiles));
-        GameLibrary.Children.Add(profileActions);
         gameCards = new WrapPanel();
         GameLibrary.Children.Add(gameCards);
         RefreshGames();
@@ -104,38 +100,6 @@ public partial class MainWindow
         catch (Exception e) { Status(L("Не удалось импортировать профили: ", "Could not import profiles: ") + e.Message); }
     }
 
-
-    void ExportGameProfiles()
-    {
-        try
-        {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "JSON (*.json)|*.json", FileName = "slipi-game-profiles.json", DefaultExt = ".json" };
-            if (dialog.ShowDialog() != true) return;
-            File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(Profiles(), new JsonSerializerOptions { WriteIndented = true }));
-            Status(L("Игровые профили экспортированы.", "Game profiles exported."));
-        }
-        catch (Exception e) { Status(L("Не удалось экспортировать профили: ", "Could not export profiles: ") + e.Message); }
-    }
-
-    void ImportGameProfiles()
-    {
-        try
-        {
-            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "JSON (*.json)|*.json", Multiselect = false };
-            if (dialog.ShowDialog() != true) return;
-            var imported = JsonSerializer.Deserialize<List<GameProfile>>(File.ReadAllText(dialog.FileName)) ?? [];
-            var merged = Profiles() ?? [];
-            foreach (var profile in imported.Where(p => !string.IsNullOrWhiteSpace(p.Game)))
-            {
-                var index = merged.FindIndex(p => p.Game.Equals(profile.Game, StringComparison.OrdinalIgnoreCase));
-                if (index >= 0) merged[index] = profile; else merged.Add(profile);
-            }
-            SaveProfiles(merged);
-            RefreshGames();
-            Status(L($"Импортировано профилей: {imported.Count}.", $"Imported profiles: {imported.Count}."));
-        }
-        catch (Exception e) { Status(L("Не удалось импортировать профили: ", "Could not import profiles: ") + e.Message); }
-    }
 
     void RefreshGames()
     {

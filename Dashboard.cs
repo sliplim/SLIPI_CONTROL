@@ -216,11 +216,11 @@ public partial class MainViewModel
         for (var i = 0; i < 60; i++) NetHistory[i] = traffic[i] / peak * 100;
         CpuRing = tempCpu is float c ? $"{c:0}°" : $"{cpu:0}%";
         GpuRing = tempGpu is float g ? $"{g:0}°" : $"{GpuLoad:0}%";
-        RamState = $"Занято {ram:0}%";
-        DiskState = $"Занято {DiskLoad:0}%";
-        NetState = $"↓ {down:0} КБ/с   ↑ {up:0} КБ/с";
-        TempState = tempCpu == null && tempGpu == null ? "● Температуры: нет данных"
-            : tempCpu > 85 || tempGpu > 85 ? "● Температуры: высокие" : "● Температуры: норма";
+        RamState = L($"Занято {ram:0}%", $"{ram:0}% used");
+        DiskState = L($"Занято {DiskLoad:0}%", $"{DiskLoad:0}% used");
+        NetState = L($"↓ {down:0} КБ/с   ↑ {up:0} КБ/с", $"↓ {down:0} KB/s   ↑ {up:0} KB/s");
+        TempState = tempCpu == null && tempGpu == null ? L("● Температуры: нет данных", "● Temperatures: unavailable")
+            : tempCpu > 85 || tempGpu > 85 ? L("● Температуры: высокие", "● Temperatures: high") : L("● Температуры: норма", "● Temperatures: normal");
         Notify(nameof(CpuLoad), nameof(RamLoad), nameof(GpuLoad), nameof(DiskLoad), nameof(CpuRing), nameof(GpuRing),
             nameof(RamState), nameof(DiskState), nameof(NetState), nameof(TempState), nameof(WidgetText));
     }

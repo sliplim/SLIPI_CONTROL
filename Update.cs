@@ -22,7 +22,7 @@ public partial class MainViewModel
             var current = Assembly.GetExecutingAssembly().GetName().Version;
             if (!Version.TryParse(tag.TrimStart('v'), out var latest) || latest <= current)
             {
-                if (manual) MessageBox.Show($"У вас последняя версия ({current.ToString(3)}).", "SLIPI CONTROL");
+                if (manual) MessageBox.Show(Tr.T($"У вас последняя версия ({current.ToString(3)})."), "SLIPI CONTROL");
                 return;
             }
             var asset = json.RootElement.GetProperty("assets").EnumerateArray()
@@ -37,7 +37,7 @@ public partial class MainViewModel
             var data = await http.GetByteArrayAsync(url);
             if (!string.Equals(digest, "sha256:" + Convert.ToHexString(SHA256.HashData(data)), StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show(Tr.English ? "The download failed the checksum test. Nothing was installed." : "Скачанный файл не прошёл проверку контрольной суммы. Ничего не установлено.", "SLIPI CONTROL");
+                MessageBox.Show(Tr.T("Скачанный файл не прошёл проверку контрольной суммы. Ничего не установлено."), "SLIPI CONTROL");
                 return;
             }
             await File.WriteAllBytesAsync(file, data);

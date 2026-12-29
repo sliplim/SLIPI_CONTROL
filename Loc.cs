@@ -17,8 +17,8 @@ public class Tr : IValueConverter
     static readonly Dictionary<string, string> Words = Load("en");
     static readonly Dictionary<string, string> Back = Words.GroupBy(p => p.Value).ToDictionary(g => g.Key, g => g.First().Key);
     static DispatcherTimer timer;
-    static readonly KeyValuePair<string, string>[] WordPrefixes = Words.Where(p => p.Key.EndsWith(": ")).ToArray();
-    static readonly KeyValuePair<string, string>[] BackPrefixes = Back.Where(p => p.Key.EndsWith(": ")).ToArray();
+    static readonly KeyValuePair<string, string>[] WordPrefixes = Words.Where(p => p.Key.EndsWith(": ") || p.Key.EndsWith(" ")).OrderByDescending(p => p.Key.Length).ToArray();
+    static readonly KeyValuePair<string, string>[] BackPrefixes = Back.Where(p => p.Key.EndsWith(": ") || p.Key.EndsWith(" ")).OrderByDescending(p => p.Key.Length).ToArray();
     static bool needed = English;   // на русском без переключений переводить нечего
 
     static Dictionary<string, string> Load(string code)

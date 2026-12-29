@@ -69,9 +69,9 @@ static class SystemService
         const string bios = @"HARDWARE\DESCRIPTION\System\BIOS";
         var cpu = Reg(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString");
         var gpu = gpus.Count > 0 ? string.Join(", ", gpus.Distinct().Where(g => !g.Contains("Virtual"))) : "нет данных";
-        return $"Процессор: {cpu}\nВидеокарта: {gpu}\n" +
-               $"ОЗУ, доступно системе: {Memory().TotalPhys / 1073741824.0:0.0} ГБ\n" +
-               $"Материнская плата: {Reg(bios, "BaseBoardManufacturer")} {Reg(bios, "BaseBoardProduct")}";
+        return Tr.English
+            ? $"CPU: {cpu}\\nGPU: {gpu}\\nRAM available: {Memory().TotalPhys / 1073741824.0:0.0} GB\\nMotherboard: {Reg(bios, "BaseBoardManufacturer")} {Reg(bios, "BaseBoardProduct")}"
+            : $"Процессор: {cpu}\\nВидеокарта: {gpu}\\nОЗУ, доступно системе: {Memory().TotalPhys / 1073741824.0:0.0} ГБ\\nМатеринская плата: {Reg(bios, "BaseBoardManufacturer")} {Reg(bios, "BaseBoardProduct")}";
     }
 }
 
@@ -80,7 +80,7 @@ public class TempFile(string fullName, long size)
     public string FullName => fullName;
     public long Size => size;
     public bool Selected { get; set; } = true;
-    public string Label => $"{size / 1048576.0:0.00} МБ   {fullName}";
+    public string Label => Tr.English ? $"{size / 1048576.0:0.00} MB   {fullName}" : $"{size / 1048576.0:0.00} МБ   {fullName}";
 }
 
 static class CleanupService

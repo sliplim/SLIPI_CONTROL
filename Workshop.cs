@@ -26,7 +26,7 @@ public partial class MainViewModel
     readonly Queue<long> pings = new();
     string pingText = "";
 
-    void Work(string text) { WorkText = text; Notify(nameof(WorkText)); }
+    void Work(string text) { WorkText = Tr.T(text); Notify(nameof(WorkText)); }
     void Show(string kind, List<Item> list, string text) { mode = kind; Items = list; Notify(nameof(Items)); Work(text); }
 
     public async Task PingOnce()

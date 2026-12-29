@@ -38,7 +38,7 @@ public partial class MainWindow
 
     static bool Register(int i) => true;   // клавиши ловит общий перехватчик из Loc.cs
 
-    void Status(string text) { if (studioStatus != null) studioStatus.Text = text; if (clipStatus != null) clipStatus.Text = text; }
+    void Status(string text) { text = Tr.T(text); if (studioStatus != null) studioStatus.Text = text; if (clipStatus != null) clipStatus.Text = text; }
 
     void Do(string id)
     {
@@ -135,15 +135,15 @@ public partial class MainWindow
         var held = new HashSet<Key>();
         var clicks = new Dictionary<MouseButton, int>();
         var bounces = 0;
-        window.KeyDown += (sender, e) => { held.Add(e.Key); info.Text = $"Нажаты: {string.Join(", ", held)}"; };
-        window.KeyUp += (sender, e) => { held.Remove(e.Key); info.Text = $"Отпущена: {e.Key}\nЕщё удерживаются: {string.Join(", ", held)}"; };
+        window.KeyDown += (sender, e) => { held.Add(e.Key); info.Text = L($"Нажаты: {string.Join(", ", held)}", $"Pressed: {string.Join(", ", held)}"); };
+        window.KeyUp += (sender, e) => { held.Remove(e.Key); info.Text = L($"Отпущена: {e.Key}\nЕщё удерживаются: {string.Join(", ", held)}", $"Released: {e.Key}\nStill held: {string.Join(", ", held)}"); };
         var last = new Dictionary<MouseButton, int>();
         window.MouseDown += (sender, e) =>
         {
             if (last.TryGetValue(e.ChangedButton, out var at) && e.Timestamp - at < 80) bounces++;
             last[e.ChangedButton] = e.Timestamp;
             clicks[e.ChangedButton] = clicks.GetValueOrDefault(e.ChangedButton) + 1;
-            info.Text = string.Join("\n", clicks.Select(c => $"{c.Key}: {c.Value}")) + $"\nПодозрительно быстрых повторов (дребезг): {bounces}";
+            info.Text = string.Join("\n", clicks.Select(c => $"{c.Key}: {c.Value}")) + L($"\nПодозрительно быстрых повторов (дребезг): {bounces}", $"\nSuspiciously fast repeats (key bounce): {bounces}");
         };
         window.Show();
     }
@@ -174,7 +174,7 @@ public partial class MainWindow
             uint count = 32;
             var result = RmGetList(session, out _, ref count, list, out _);
             Status(result != 0 ? "Не удалось получить список." : count == 0 ? "Этот файл сейчас никто не держит."
-                : "Файл держат:\n" + string.Join("\n", list.Take((int)count).Select(p => $"{p.App} (PID {p.Pid})")));
+                : L("Файл держат:\n", "File is held by:\n") + string.Join("\n", list.Take((int)count).Select(p => $"{p.App} (PID {p.Pid})")));
         }
         finally { RmEndSession(session); }
     }

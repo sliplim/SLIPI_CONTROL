@@ -66,12 +66,16 @@ public partial class MainWindow
 
     Button IconAction(string glyph, string label, Action run)
     {
+        // Use readable text labels instead of private-use font glyphs, which can render as boxes on some Windows installations.
         var button = Make(label, run);
-        var content = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        content.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 15, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
-        content.Children.Add(new TextBlock { Text = label, FontFamily = new FontFamily("Segoe UI"), VerticalAlignment = VerticalAlignment.Center });
-        button.Content = content;
+        button.Content = new TextBlock
+        {
+            Text = label,
+            FontFamily = new FontFamily("Segoe UI"),
+            VerticalAlignment = VerticalAlignment.Center
+        };
         button.FontFamily = new FontFamily("Segoe UI");
+        button.MinWidth = 116;
         return button;
     }
 
