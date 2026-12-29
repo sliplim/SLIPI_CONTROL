@@ -1,4 +1,4 @@
-﻿{
+{
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "SLIPI CONTROL",
   "identifier": "com.slipi.control",
@@ -48,4 +48,3 @@
     }
   }
 }
-
