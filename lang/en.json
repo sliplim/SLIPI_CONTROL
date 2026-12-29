@@ -632,5 +632,10 @@
   "Задач при запуске Windows: ": "Windows startup tasks: ",
   "Игра ": "Game ",
   "Память, слот ": "Memory slot ",
-  "Диск, ": "Disk, "
+  "Диск, ": "Disk, ",
+  "Главная": "Home",
+  "Клипы": "Clips",
+  "Папка": "Folder",
+  "Все материалы": "All captures",
+  "Последние материалы": "Recent captures"
 }

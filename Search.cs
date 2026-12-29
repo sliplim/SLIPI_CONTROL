@@ -18,6 +18,29 @@ public partial class MainWindow
             foreach (var child in LogicalTreeHelper.GetChildren(parent)) Walk(child, tab);
     }
 
+    TabItem FindTab(string header)
+    {
+        foreach (TabItem root in Tabs.Items)
+        {
+            if ((root.Header as string) == header || (root.Header as string) == Tr.T(header)) return root;
+            var found = FindNested(root.Content, header);
+            if (found != null) return root;
+        }
+        return null;
+    }
+
+    static TabItem FindNested(object node, string header)
+    {
+        if (node is not TabControl control) return null;
+        foreach (TabItem item in control.Items)
+        {
+            if ((item.Header as string) == header || (item.Header as string) == Tr.T(header)) return item;
+            var nested = FindNested(item.Content, header);
+            if (nested != null) return nested;
+        }
+        return null;
+    }
+
     void Find(object s, TextChangedEventArgs e)
     {
         if (index == null)
@@ -27,8 +50,8 @@ public partial class MainWindow
             var vm = (MainViewModel)DataContext;
             foreach (var (list, header) in new[] { (vm.Tweaks, "Оптимизация"), (vm.Customs, "Персонализация") })
             {
-                var tab = Tabs.Items.Cast<TabItem>().First(t => (string)t.Header == header);
-                index.AddRange(list.Select(t => new Hit(t.Title, tab, null)));
+                var tab = FindTab(header);
+                if (tab != null) index.AddRange(list.Select(t => new Hit(t.Title, tab, null)));
             }
         }
         var query = ((TextBox)s).Text.Trim();

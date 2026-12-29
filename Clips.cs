@@ -16,7 +16,14 @@ public partial class MainWindow
 {
     static string ClipFile(string name) => Path.Combine(App.DataDir, "clip-" + name + ".txt");
     static string ReadSetting(string name, string fallback = "") => File.Exists(ClipFile(name)) ? File.ReadAllText(ClipFile(name)) : fallback;
-    static int ReplayLength => int.Parse(ReadSetting("length", "30"));
+    static int ReplayLength
+    {
+        get
+        {
+            return int.TryParse(ReadSetting("length", "30"), out var seconds)
+                ? Math.Clamp(seconds, 15, 300) : 30;
+        }
+    }
     static string ReplayDir => Directory.CreateDirectory(Path.Combine(App.DataDir, "replay")).FullName;
 
     static ScreenRecorderLib.RecorderOptions ClipOptions(bool microphone)
@@ -142,10 +149,16 @@ public partial class MainWindow
                 return;
             }
             var output = Path.Combine(RecordingFolder(), $"SLIPI_replay_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.mp4");
-            // Stream copy cuts at keyframes and produces variable durations. Re-encode for accurate timing.
-            await Ffmpeg(tool, "-y", "-sseof", $"-{ReplayLength}", "-i", joined, "-t", ReplayLength.ToString(CultureInfo.InvariantCulture),
+            // Calculate the start offset from the measured concatenated duration.
+            // Accurate seeking is intentionally performed after -i and the video is re-encoded:
+            // stream-copy seeking can snap to keyframes and produce clips much shorter than selected.
+            var startAt = Math.Max(0, available - ReplayLength);
+            await Ffmpeg(tool, "-y", "-i", joined,
+                "-ss", startAt.ToString("0.###", CultureInfo.InvariantCulture),
+                "-t", ReplayLength.ToString(CultureInfo.InvariantCulture),
                 "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-                "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", output);
+                "-c:a", "aac", "-b:a", "160k", "-avoid_negative_ts", "make_zero",
+                "-movflags", "+faststart", output);
             ClipStatus(File.Exists(output) ? L("Повтор сохранён: ", "Replay saved: ") + output : L("Не удалось сохранить повтор.", "Could not save the replay."));
             System.Media.SystemSounds.Asterisk.Play();
         }

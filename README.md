@@ -1,45 +1,30 @@
-# SLIPI CONTROL
+# SLIPI CONTROL v13
 
-Приложение для Windows 10/11 x64: мониторинг, игры, оптимизация, очистка, диагностика и персонализация.
+Windows 10/11 x64 desktop utility for game profiles, crosshair overlays, capture, performance monitoring and PC maintenance.
 
-## Разделы
-- **Обзор**: процессор, видеокарта, память, накопители, сеть, быстрые переключатели.
-- **Игры**: виджет FPS и его положение на экране, профили «Игры», «Работа», «Тихий», чёрный ящик (по умолчанию F6), отчёт после игры, карточки игр.
-- **Оптимизация**: настройки Windows, автозагрузка, процессы, задачи запуска.
-- **Очистка**: временные и крупные файлы, программы, встроенные приложения Windows, карта диска, дубликаты, копия папки.
-- **Диагностика**: мониторинг датчиков, сведения о ПК, журнал проблем, отчёт HTML, защита, сеть, инструменты Windows.
-- **Персонализация**: обои, курсоры, тема, Проводник, панель задач, рабочий стол.
-- **История**: что изменилось, дневник, замеры, прогноз.
+## Primary navigation
+The main window now exposes six destinations:
 
-## Запись и инструменты
-Вкладка «Прицелы»: библиотека из 125 прицелов, свои категории, конструктор со слоями и анимацией, импорт/экспорт JSON, экспорт PNG, резервные копии, оверлей. Данные: `%LOCALAPPDATA%\SLIPI CONTROL\crosshair-library.json`. Оверлей не виден поверх эксклюзивного полноэкранного режима: выбирайте в игре «окно без рамки».
+1. **Главная / Home** — system overview and quick actions.
+2. **Игры / Games** — detected games, library and game profiles.
+3. **Прицел / Crosshair** — existing crosshair library, editor and overlay.
+4. **Клипы / Clips** — replay capture, manual recording, screenshots and one shared gallery.
+5. **Мониторинг / Monitoring** — hardware sensors, diagnostic information and system tools.
+6. **Настройки / Settings** — Windows optimization, cleanup, personalization, history, hotkeys, language and general settings.
 
-Вкладка «Запись»: запись экрана со звуком (Видео\SLIPI), скриншот (Изображения\SLIPI), проверка мыши и клавиатуры, «Что держит файл?».
-Для записи нужен Visual C++ Redistributable x64. Прицел проверьте на соответствие правилам игры.
+Existing feature pages have been grouped under these destinations rather than discarded. The crosshair subsystem and existing user-data locations are retained.
 
-## Настройки
-Бинды (по умолчанию F9 запись, F8 виджет, F7 прицел, F10 скриншот, F6 чёрный ящик; назначается одна клавиша), язык RU/EN, проверка обновления.
-На английский переведены меню, разделы и основные кнопки; описания и отчёты пока на русском.
+## Capture
+The Clips page combines replay saving, manual recording, screenshots, capture quality/audio settings and a shared gallery. The gallery opens with the four newest MP4/PNG/JPG/JPEG items and can be switched to the full library. Items support opening, revealing in Explorer and recycle-bin deletion; videos also support trimming to a new copy. Replay duration supports 15 seconds through 5 minutes. Accurate replay export uses the measured buffer duration and re-encodes the selected time range; FFmpeg is required for replay processing and trimming.
 
-## Клипы и профили
-Вкладка «Клипы»: повтор последних 15–120 секунд (F4), качество и аудиоустройства, обрезка и сжатие, профили игр.
-Для повтора, обрезки и сжатия программа предлагает скачать FFmpeg. На стыке отрезков повтора возможна короткая пауза.
-Повтор и обычная запись одновременно не работают.
+## Games and crosshair
+Games includes the existing detected-game library and profile workflows. Crosshair retains the existing library, custom categories, layered editor, animation, JSON import/export, PNG export, backups and overlay. The overlay may not appear over exclusive fullscreen; use borderless windowed mode where supported.
 
-## Клипы и игры
-«Клипы»: галерея записей с превью (просмотр, обрезка, сжатие, корзина), повтор и качество звука.
-«Игры»: карточки профилей со значками, добавление из списка найденных игр, запуск и настройка.
+## Monitoring and settings
+Monitoring displays available hardware sensor readings and diagnostics. Sensor availability depends on the hardware and permissions; unsupported readings are not fabricated. Settings contains hotkeys, language selection, Windows maintenance, cleanup, personalization, history, update and startup options.
 
-## Новое
-- Запускается только одна копия программы.
-- «Настройки»: автозапуск вместе с Windows (в трей), состав, размер и прозрачность виджета, журнал ошибок.
-- Обновление проверяет контрольную сумму файла и перед установкой сохраняет идущую запись.
-- Службам Windows возвращается прежний тип запуска.
-
-## Виджет
-Одна строка: FPS, CPU, GPU, память, пинг, потери пакетов. Щелчки проходят сквозь него.
-Для FPS нужны права администратора и PresentMon (Intel), программа предложит его скачать.
-В игре выбирайте оконный режим без рамки.
+## Localization
+Russian is the default language. English translations are stored centrally in `lang/en.json`; language selection is persisted and the UI translation converter updates bound and discovered text. Some third-party/system-provided text and any untranslated dynamic strings may still be shown in their source language and require additional localization coverage.
 
 ## Установка и обновление
 Скачайте `SLIPI_CONTROL_Setup.exe` из раздела Releases. Дальше программа сама предлагает новые версии.
@@ -57,6 +42,4 @@ GitHub Actions собирает установщик после каждой з�
 Журнал ошибок: `%LOCALAPPDATA%\SLIPI CONTROL\log.txt`
 
 
-## Unified capture gallery (v10 refresh)
-
-The separate Capture page is merged into Clips. The Clips page now combines replay saving, manual recording, screenshots, capture quality/audio settings, and a shared recent gallery. The gallery shows up to four newest MP4/PNG/JPG/JPEG items from the configured video and screenshot folders; each item supports open, reveal-in-folder and recycle-bin deletion, while videos also support trimming to a new copy. Existing recording-folder, screenshot-folder, replay-length, FPS, bitrate and audio-device settings are retained. System audio remains enabled by default for existing installs; microphone capture remains opt-in.
+See `CHANGELOG_v13_ultimate.md` for the latest UI and navigation changes. A Windows/.NET 10 SDK build is required to validate compilation and runtime behavior.

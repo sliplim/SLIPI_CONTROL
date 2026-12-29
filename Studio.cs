@@ -213,8 +213,64 @@ public partial class MainWindow
         InitGames();
         Tabs.Items.Add(Page("Настройки", "\uE713", settings));
         AddDiagnosticTools();
+        ConsolidateNavigation();
         Loaded += (sender, e) => Tr.Start();
         Closing += (sender, e) => { if (recorder != null) StopRecording(); };
         SourceInitialized += (sender, e) => StartHotkeys();
     }
+
+    // Keep the existing feature pages intact, but expose only six primary destinations.
+    void ConsolidateNavigation()
+    {
+        var pages = Tabs.Items.OfType<TabItem>().ToList();
+        TabItem Take(string header) => pages.FirstOrDefault(t => string.Equals(t.Header as string, header, StringComparison.OrdinalIgnoreCase));
+        TabItem overview = Take("Обзор");
+        TabItem games = Take("Игры");
+        TabItem optimization = Take("Оптимизация");
+        TabItem cleanup = Take("Очистка");
+        TabItem diagnostics = Take("Диагностика");
+        TabItem personalization = Take("Персонализация");
+        TabItem history = Take("История");
+        TabItem clips = Take("Клипы");
+        TabItem crosshair = Take("Прицелы");
+        TabItem settings = Take("Настройки");
+
+        // Detach old pages before re-parenting their content into grouped destinations.
+        Tabs.Items.Clear();
+        TabControl Group(params TabItem[] items)
+        {
+            var group = new TabControl { Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
+                Padding = new Thickness(0), ItemContainerStyle = (Style)FindResource("Sub") };
+            foreach (var item in items.Where(x => x != null)) group.Items.Add(item);
+            return group;
+        }
+        TabItem Root(string ru, string en, string glyph, object content) => new()
+        {
+            Header = ru, Tag = glyph, Content = content
+        };
+
+        if (overview != null) { overview.Header = "Главная"; Tabs.Items.Add(overview); }
+        if (games != null) { games.Header = Tr.English ? "Games" : "Игры"; Tabs.Items.Add(games); }
+        if (crosshair != null) { crosshair.Header = Tr.English ? "Crosshair" : "Прицел"; Tabs.Items.Add(crosshair); }
+        if (clips != null) { clips.Header = "Клипы"; Tabs.Items.Add(clips); }
+        if (diagnostics != null)
+        {
+            diagnostics.Header = "Мониторинг";
+            Tabs.Items.Add(diagnostics);
+        }
+        var settingsPages = new[] { optimization, cleanup, personalization, history, settings };
+        if (settingsPages.Any(x => x != null))
+        {
+            var inner = Group(settingsPages);
+            Tabs.Items.Add(Root("Настройки", "Settings", "", inner));
+        }
+        // Refresh the shared capture library whenever its destination is selected.
+        Tabs.SelectionChanged += async (_, e) =>
+        {
+            if (e.Source == Tabs && Tabs.SelectedItem is TabItem selected &&
+                string.Equals(selected.Header as string, Tr.English ? "Clips" : "Клипы", StringComparison.OrdinalIgnoreCase))
+                await RefreshClips();
+        };
+    }
+
 }
