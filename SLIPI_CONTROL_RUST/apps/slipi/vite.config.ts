@@ -5,5 +5,6 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   server: { port: 1420, strictPort: true },
+  css: { postcss: { plugins: [] } },
   build: { target: "chrome120", sourcemap: false },
 });
