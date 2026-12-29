@@ -17,7 +17,6 @@ public partial class MainWindow
         [("record", "Запись экрана", 0, 0x78), ("widget", "Виджет FPS", 0, 0x77), ("cross", "Прицел", 0, 0x76),
          ("shot", "Скриншот", 0, 0x79), ("box", "Чёрный ящик", 0, 0x75), ("replay", "Сохранить повтор", 0, 0x73)];   // F9, F8, F7, F10, F6
     object recorder;
-    TextBlock studioStatus;
 
     static string BindFile(string id) => Path.Combine(App.DataDir, $"bind-{id}.txt");
     static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (int Mods, int Key)> bindCache = new();
@@ -38,7 +37,7 @@ public partial class MainWindow
 
     static bool Register(int i) => true;   // клавиши ловит общий перехватчик из Loc.cs
 
-    void Status(string text) { text = Tr.T(text); if (studioStatus != null) studioStatus.Text = text; if (clipStatus != null) clipStatus.Text = text; }
+    void Status(string text) { text = Tr.T(text); if (clipStatus != null) clipStatus.Text = text; }
 
     void Do(string id)
     {
