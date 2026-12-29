@@ -20,7 +20,7 @@
      <ControlTemplate TargetType="TabControl">
       <Grid ClipToBounds="False">
        <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-       <Border Grid.Column="0" Background="#121019" BorderBrush="#282033" BorderThickness="1" CornerRadius="17" Padding="12,16,8,12" Margin="0,0,16,0">
+       <Border Grid.Column="0" Background="#E60F0C1C" BorderBrush="#241E3A" BorderThickness="1" CornerRadius="17" Padding="12,16,8,12" Margin="0,0,16,0">
         <DockPanel LastChildFill="True">
          <StackPanel DockPanel.Dock="Top" Margin="7,2,7,18">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -32,7 +32,7 @@
             <TextBlock Text="G A M I N G  C E N T E R" FontSize="9" Foreground="#8E829F" Margin="0,2,0,0"/>
            </StackPanel>
           </StackPanel>
-          <Border Height="1" Background="#282033" Margin="0,17,0,0"/>
+          <Border Height="1" Background="#241E3A" Margin="0,17,0,0"/>
          </StackPanel>
          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
           <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
@@ -48,7 +48,7 @@
    </Setter>
   </Style>
  </Window.Resources>
- <Window.Background><SolidColorBrush Color="#0D0B12"/></Window.Background>
+ <Window.Background><SolidColorBrush Color="#090712"/></Window.Background>
  <Grid>
   <Grid.Style><Style TargetType="Grid"><Style.Triggers>
    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized"><Setter Property="Margin" Value="7"/></DataTrigger>

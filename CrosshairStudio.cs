@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -16,6 +16,7 @@ public partial class MainWindow
     {
         crosshairs = new CrosshairManager();
         crosshairLibrary = new CrosshairLibraryView(crosshairs, OpenCrosshairEditor, CrosshairHotkeyField);
+        crosshairHost.Resources = (ResourceDictionary)System.Windows.Application.LoadComponent(new Uri("/CrosshairTheme.xaml", UriKind.Relative));
         crosshairHost.Children.Add(crosshairLibrary);
         Closing += (_, e) => { if (crosshairEditor != null && !crosshairEditor.CanLeave()) e.Cancel = true; };
         Closed += (_, _) => crosshairs.Overlay.Hide();
