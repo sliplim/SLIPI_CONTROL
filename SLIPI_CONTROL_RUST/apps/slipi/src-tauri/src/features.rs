@@ -13,7 +13,7 @@ use std::{
     process::{Child, Command, Stdio},
     collections::VecDeque,
     sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}},
-    thread::JoinHandle,
+    thread::{self, JoinHandle},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -680,7 +680,7 @@ pub fn clips_settings_save(app: AppHandle, settings: ClipSettings) -> Result<Cli
 }
 
 #[tauri::command]
-pub fn clips_folder_set(app: AppHandle, path: String) -> Result<String, String> {
+pub fn clips_folder_set(_app: AppHandle, path: String) -> Result<String, String> {
     let folder = PathBuf::from(path.trim());
     fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
     let folder = folder.canonicalize().map_err(|error| error.to_string())?;
@@ -897,8 +897,9 @@ fn wasapi_loopback(stop: Arc<AtomicBool>, mut sink: std::process::ChildStdin, re
 fn wasapi_loopback_inner(stop: Arc<AtomicBool>, sink: &mut std::process::ChildStdin, ready: &std::sync::mpsc::SyncSender<Result<(), String>>) -> Result<(), String> {
     let _com = ComMta::initialize()?;
     let mut audio_client = AudioClient::new_default_device_client(Direction::Render)
-        .map_err(|e| format!("No default Windows audio output: {e}"))?;
-    let format = WaveFormat::new(32, 32, &SampleType::Float, 48_000, 2, None);
+    .get_audioclient()
+    .map_err(|e| format!("No default Windows audio output: {e}"))?;
+    let format = WaveFormat::new(32, 32, SampleType::Float, 48_000, 2, None);
     let (_, minimum_period) = audio_client.get_device_period().map_err(|e| e.to_string())?;
     let mode = StreamMode::EventsShared { autoconvert: true, buffer_duration_hns: minimum_period };
     // A render endpoint is initialized as a shared capture stream to read the system mix.
@@ -994,8 +995,11 @@ pub fn clips_replay_stop(state: State<'_, ReplayState>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn clips_replay_is_enabled(state: State<'_, ReplayState>) -> Result<bool, String> {
-    let active = state.0.lock().map_err(|_| "Replay state unavailable")?;
-    Ok(active.as_ref().is_some_and(|session| session.capture.child.try_wait().ok().flatten().is_none()))
+    let mut active = state.0.lock().map_err(|_| "Replay state unavailable")?;
+
+    Ok(active.as_mut().is_some_and(|session| {
+        session.capture.child.try_wait().ok().flatten().is_none()
+    }))
 }
 
 #[tauri::command]
@@ -1048,8 +1052,11 @@ pub fn clips_stop(state: State<'_, RecorderState>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn clips_is_recording(state: State<'_, RecorderState>) -> Result<bool, String> {
-    let active = state.0.lock().map_err(|_| "Recorder state unavailable")?;
-    Ok(active.as_ref().is_some_and(|capture| capture.child.try_wait().ok().flatten().is_none()))
+    let mut active = state.0.lock().map_err(|_| "Recorder state unavailable")?;
+
+    Ok(active.as_mut().is_some_and(|capture| {
+        capture.child.try_wait().ok().flatten().is_none()
+    }))
 }
 
 #[tauri::command]
