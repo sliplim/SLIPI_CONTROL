@@ -260,7 +260,8 @@ public partial class MainWindow
                 sections.Items.Remove(tools);
             Tabs.Items.Add(diagnostics);
         }
-        var settingsPages = new[] { personalization, settings };
+        Tabs.Items.Add(Root("Персонализация", "Personalization", "\uE771", new DesktopPage()));
+        var settingsPages = new[] { settings };
         if (settingsPages.Any(x => x != null))
         {
             var inner = Group(settingsPages);

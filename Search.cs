@@ -48,7 +48,7 @@ public partial class MainWindow
             index = new();
             foreach (TabItem tab in Tabs.Items) Walk(tab.Content, tab);
             var vm = (MainViewModel)DataContext;
-            foreach (var (list, header) in new[] { (vm.Customs, "Персонализация") })
+            foreach (var (list, header) in new[] { (vm.Customs, "Персонализация") }.Take(0))
             {
                 var tab = FindTab(header);
                 if (tab != null) index.AddRange(list.Select(t => new Hit(t.Title, tab, null)));

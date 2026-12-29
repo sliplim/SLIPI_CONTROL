@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     void Go(object s, RoutedEventArgs e)
     {
         var requested = (string)((FrameworkElement)s).Tag;
-        var root = requested is "Оптимизация" or "Очистка" or "Персонализация" or "История" or "Настройки"
+        var root = requested is "Оптимизация" or "Очистка" or "История" or "Настройки"
             ? Tabs.Items.OfType<TabItem>().FirstOrDefault(t => (t.Header as string) == (Tr.English ? "Settings" : "Настройки"))
             : Tabs.Items.OfType<TabItem>().FirstOrDefault(t => (t.Header as string) == requested || (t.Header as string) == Tr.T(requested));
         if (root == null) return;
