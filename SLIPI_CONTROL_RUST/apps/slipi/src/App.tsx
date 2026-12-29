@@ -39,6 +39,10 @@ const ui = {
 type UiText = (typeof ui)[Language];
 type GameProfile = { game: string; title: string; exe: string; crosshair: boolean; widget: boolean; replay: boolean; performance: boolean };
 type GameProfileChange = { timestampUnix: number; game: string; profile: GameProfile };
+type ActiveGameView = { game: string | null; title: string | null };
+type ClipItem = { name: string; path: string; bytes: number; modifiedUnix: number };
+type ClipSettings = { fps: number; bitrateMbps: number; replaySeconds: number; folder: string };
+type ClipAudioSettings = { systemEnabled: boolean; microphoneEnabled: boolean; systemDevice: string; microphoneDevice: string };
 function RootIcon({ id }: { id: TabId }) {
   return <svg className="slipi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {id === "home" ? <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></> : null}
@@ -65,11 +69,7 @@ function PerformanceGraph({ values, label }: { values: number[]; label: string }
   </svg>;
 }
 
-function MigrationNotice({ name, t }: { name: string; t: UiText }) {
-  return <section className="slipi-panel slipi-migration"><span className="slipi-kicker">{t.migrationKicker}</span><h2>{name}</h2><p>{t.migrationBody}</p></section>;
-}
-
-function Home({ onNavigate, refreshMs, t, activeGame }: { onNavigate: (tab: TabId) => void; refreshMs: number; t: UiText; activeGame: ActiveGameView | null }) {
+function Home({ onNavigate, refreshMs, t, activeGame, language }: { onNavigate: (tab: TabId) => void; refreshMs: number; t: UiText; activeGame: ActiveGameView | null; language: Language }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [cpuHistory, setCpuHistory] = useState<number[]>([]);
   useEffect(() => {
@@ -320,7 +320,7 @@ function ShellApp() {
   const changeLanguage = (value: Language) => { setLanguage(value); localStorage.setItem("slipi.language", value); };
   return <div className="slipi-shell is-compact">
     <aside className="slipi-nav"><div className="slipi-brand"><div className="slipi-brand-mark" aria-label="SLIPI CONTROL">S</div></div><nav aria-label="SLIPI CONTROL">{tabIds.map((id) => <button key={id} aria-label={t.tabs[id]} aria-current={active === id ? "page" : undefined} onClick={() => setActive(id)}><span className="slipi-nav-icon"><RootIcon id={id} /></span></button>)}</nav></aside>
-    <main className="slipi-main"><header className="slipi-topbar" data-tauri-drag-region><span data-tauri-drag-region>SLIPI CONTROL <i>/</i> {t.tabs[active]}</span><div><button title={t.langShort} aria-label={t.language} onClick={() => changeLanguage(language === "ru" ? "en" : "ru")}>{language === "ru" ? "EN" : "RU"}</button><button title={t.minimize} aria-label={t.minimize} onClick={() => void getCurrentWindow().minimize()}>—</button><button title={t.close} aria-label={t.close} onClick={() => void getCurrentWindow().close()}>×</button></div></header>{active === "home" ? <Home onNavigate={setActive} refreshMs={refreshMs} t={t} activeGame={activeGame} /> : active === "personalization" ? <PersonalizationPage t={t} /> : active === "settings" ? <SettingsPage refresh={refreshMs} onRefresh={changeRefresh} t={t} language={language} onLanguage={changeLanguage} /> : active === "games" ? <GamesPage t={t} /> : active === "crosshair" ? <CrosshairPage t={t} /> : active === "clips" ? <ClipsPage t={t} language={language} /> : null}</main>
+    <main className="slipi-main"><header className="slipi-topbar" data-tauri-drag-region><span data-tauri-drag-region>SLIPI CONTROL <i>/</i> {t.tabs[active]}</span><div><button title={t.langShort} aria-label={t.language} onClick={() => changeLanguage(language === "ru" ? "en" : "ru")}>{language === "ru" ? "EN" : "RU"}</button><button title={t.minimize} aria-label={t.minimize} onClick={() => void getCurrentWindow().minimize()}>—</button><button title={t.close} aria-label={t.close} onClick={() => void getCurrentWindow().close()}>×</button></div></header>{active === "home" ? <Home onNavigate={setActive} refreshMs={refreshMs} t={t} activeGame={activeGame} language={language} /> : active === "personalization" ? <PersonalizationPage t={t} /> : active === "settings" ? <SettingsPage refresh={refreshMs} onRefresh={changeRefresh} t={t} language={language} onLanguage={changeLanguage} /> : active === "games" ? <GamesPage t={t} /> : active === "crosshair" ? <CrosshairPage t={t} /> : active === "clips" ? <ClipsPage t={t} language={language} /> : null}</main>
   </div>;
 }
 
