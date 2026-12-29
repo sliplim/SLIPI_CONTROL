@@ -1,30 +1,26 @@
-﻿# SLIPI CONTROL Rust target
+﻿# SLIPI CONTROL Rust migration status
 
-This tree is the Rust/Tauri migration target. It is based on the provided Norbanner source (MIT; its LICENSE is retained) so the personalization UI and system backend stay connected to their real configuration and Windows operations.
+This source tree is a development checkpoint, not a feature-complete replacement yet.
 
-## Current integration state
+## Connected in this checkpoint
 
-- The Tauri application has six SLIPI top-level tabs, an icon-only sidebar, and a dark purple navigation shell. The SLIPI shell supports Russian and English for its current screens.
-- Personalization embeds Norbanner's existing settings interface and config/backend. The Norbanner shell binary is built as a companion because its desktop, taskbar, wallpaper and widget windows are a separate Win32 message-loop application. SLIPI does not launch it automatically; the Personalization tab asks before starting it because it may take over the Windows taskbar and desktop.
-- The new Rust home page reads CPU, memory, system-disk use and uptime through Norbanner's existing Windows sampler. It polls only while Home is mounted, at the selected interval.
-- The original SLIPI C# source is preserved under `legacy/SLIPI_CONTROL` for feature-by-feature migration and data-format reference.
-- Games, crosshair and clip capture are not yet wired to Rust UI. Norbanner upstream does not include Russian localization, so its embedded settings currently do not meet the RU/EN translation requirement. They are clearly marked in the UI rather than presented as working controls. Do not treat this tree as a complete replacement build yet.
+- Six top-level tabs in one Tauri/React window, with icon-only navigation.
+- Russian and English strings for the SLIPI shell, dashboard, Games, Crosshair, Clips and app Settings views.
+- Live CPU, RAM, system disk and uptime on Home, sampled only while Home is open.
+- Games: Rust commands list and persist profiles, detect running process names with Windows `tasklist`, and import the old `game-profiles.json` on first read.
+- Crosshair: Rust commands persist designs, with a pixel grid editor and live visual preview in the app.
+- Clips: Rust commands record the desktop to MP4 with FFmpeg, list/open/delete files, and expose FPS and bitrate choices. Existing `record-folder.txt` and `ffmpeg.exe` locations are reused.
+- Personalization: Norbanner's settings app/configuration is embedded; its desktop shell stays a companion process because it owns Win32 desktop windows and a separate message loop.
 
-## Build prerequisites
+## Still not at full parity
 
-Rust (the pinned toolchain in `rust-toolchain.toml`), Node.js, pnpm and the Windows WebView2 runtime are required. The current agent environment did not have cargo, rustc, Node.js, pnpm or the .NET SDK, so no compilation or runtime test was possible here.
+- The original crosshair presets, layer model, import/export, and click-through always-on-top system overlay are not yet ported. The current editor saves new simple and pixel designs only.
+- Game profile flags are stored, but automatic profile actions (crosshair overlay, FPS widget, instant replay, and power plan changes) are not yet wired to Rust.
+- Clip recording currently uses FFmpeg desktop capture without audio. Instant replay buffer, trimming/compression, thumbnails, rename, and the original ScreenRecorderLib audio controls are not yet ported. FFmpeg must be installed on PATH or placed beside the app.
+- Norbanner upstream source has no Russian locale. Its embedded settings remain English/other upstream locales; RU/EN is not complete across the entire app.
+- Old user crosshair library and other settings do not have a full migration path yet. Existing files are left untouched.
+- The full visual redesign of Norbanner personalization has not been completed.
 
-Build the existing shell and the SLIPI Tauri app from the repository root:
+## Verification
 
-```powershell
-cargo build --release -p norbanner
-Set-Location apps/slipi
-pnpm install --frozen-lockfile
-pnpm build
-Set-Location ../..
-cargo build --release -p slipi-control
-```
-
-The `norbanner.exe` and `slipi-control.exe` outputs are currently separate processes. The frontend is one SLIPI CONTROL window; the Norbanner shell is the required desktop engine. The legacy C# modules remain source-only in this migration checkpoint.
-
-
+JSON manifests are checked statically. This environment has no Rust, Node.js, pnpm or .NET toolchain, so the frontend and Rust code have not been compiled or run here. The included GitHub Actions workflow is the next available build check after pushing the source.

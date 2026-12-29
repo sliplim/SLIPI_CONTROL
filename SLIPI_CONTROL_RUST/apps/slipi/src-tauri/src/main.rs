@@ -9,6 +9,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod fonts;
+mod features;
 mod history;
 mod plugins;
 mod slipi;
@@ -797,6 +798,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PendingUpdate::default())
         .manage(Mutex::new(norbanner_shell::sysinfo::Sampler::default()))
+        .manage(features::RecorderState::default())
         .setup(move |app| {
             if install {
                 tauri::async_runtime::spawn(install_now(app.handle().clone()));
@@ -814,6 +816,19 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             slipi::system_snapshot,
+            features::games_list,
+            features::games_save,
+            features::games_delete,
+            features::games_running,
+            features::crosshairs_list,
+            features::crosshairs_save,
+            features::crosshairs_delete,
+            features::clips_list,
+            features::clips_start,
+            features::clips_stop,
+            features::clips_is_recording,
+            features::clips_open,
+            features::clips_delete,
             get_config,
             default_config,
             list_monitors,
