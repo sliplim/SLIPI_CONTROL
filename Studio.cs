@@ -234,34 +234,35 @@ public partial class MainWindow
         TabItem crosshair = Take("Прицелы");
         TabItem settings = Take("Настройки");
 
-        // Detach old pages before re-parenting their content into grouped destinations.
+        // Each primary destination is independent. Personalization is deliberately
+        // separated from app settings so its workspace can grow without cluttering Settings.
+        // Legacy Optimization / Cleanup / History pages are detached from navigation;
+        // their implementation remains in the project for compatibility with existing code.
         Tabs.Items.Clear();
-        TabControl Group(params TabItem[] items)
-        {
-            var group = new TabControl { Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
-                Padding = new Thickness(0), ItemContainerStyle = (Style)FindResource("Sub") };
-            foreach (var item in items.Where(x => x != null)) group.Items.Add(item);
-            return group;
-        }
+
         TabItem Root(string ru, string en, string glyph, object content) => new()
         {
-            Header = ru, Tag = glyph, Content = content
+            Header = Tr.English ? en : ru, Tag = glyph, Content = content
         };
 
-        if (overview != null) { overview.Header = "Главная"; Tabs.Items.Add(overview); }
+        if (overview != null) { overview.Header = Tr.English ? "Home" : "Главная"; Tabs.Items.Add(overview); }
         if (games != null) { games.Header = Tr.English ? "Games" : "Игры"; Tabs.Items.Add(games); }
         if (crosshair != null) { crosshair.Header = Tr.English ? "Crosshair" : "Прицел"; Tabs.Items.Add(crosshair); }
-        if (clips != null) { clips.Header = "Клипы"; Tabs.Items.Add(clips); }
+        if (clips != null) { clips.Header = Tr.English ? "Clips" : "Клипы"; Tabs.Items.Add(clips); }
         if (diagnostics != null)
         {
-            diagnostics.Header = "Мониторинг";
+            diagnostics.Header = Tr.English ? "Monitoring" : "Мониторинг";
             Tabs.Items.Add(diagnostics);
         }
-        var settingsPages = new[] { optimization, cleanup, personalization, history, settings };
-        if (settingsPages.Any(x => x != null))
+        if (personalization != null)
         {
-            var inner = Group(settingsPages);
-            Tabs.Items.Add(Root("Настройки", "Settings", "", inner));
+            personalization.Header = Tr.English ? "Personalization" : "Персонализация";
+            Tabs.Items.Add(personalization);
+        }
+        if (settings != null)
+        {
+            settings.Header = Tr.English ? "Settings" : "Настройки";
+            Tabs.Items.Add(settings);
         }
         // Refresh the shared capture library whenever its destination is selected.
         Tabs.SelectionChanged += async (_, e) =>
