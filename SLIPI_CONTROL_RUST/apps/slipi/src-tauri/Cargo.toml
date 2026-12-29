@@ -30,6 +30,7 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 # The version Tauri uses, to ask WebView2 for less memory.
 webview2-com = "0.39"
 windows = { workspace = true, features = ["Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common"] }
+wasapi = "0.29"
 
 [features]
 # Serve the bundled front end instead of the Vite dev server. On by default so

@@ -1,4 +1,4 @@
-//! Norbanner settings: a separate process that exists only while its window is
+﻿//! Norbanner settings: a separate process that exists only while its window is
 //! open. It edits `shell.json` and tells the running shell to reload it.
 //!
 //! With `--update` it opens no window: the shell starts it that way once a
@@ -799,6 +799,9 @@ fn main() {
         .manage(PendingUpdate::default())
         .manage(Mutex::new(norbanner_shell::sysinfo::Sampler::default()))
         .manage(features::RecorderState::default())
+        .manage(features::ReplayState::default())
+        .manage(features::FpsRuntime::default())
+        .manage(features::GameRuntime::default())
         .setup(move |app| {
             if install {
                 tauri::async_runtime::spawn(install_now(app.handle().clone()));
@@ -819,15 +822,40 @@ fn main() {
             features::games_list,
             features::games_save,
             features::games_delete,
+            features::games_import,
+            features::games_export,
+            features::games_history,
             features::games_running,
+            features::games_auto_tick,
             features::crosshairs_list,
+            features::crosshairs_catalog,
             features::crosshairs_save,
             features::crosshairs_delete,
+            features::crosshair_overlay_set,
+            features::crosshair_overlay_is_enabled,
             features::clips_list,
+            features::clips_settings,
+            features::clips_settings_save,
+            features::clips_folder_set,
+            features::clips_audio_devices,
+            features::clips_audio_settings,
+            features::clips_audio_settings_save,
             features::clips_start,
+            features::clips_replay_start,
+            features::clips_replay_stop,
+            features::clips_replay_is_enabled,
+            features::clips_replay_save,
+            features::fps_overlay_set,
+            features::fps_overlay_is_enabled,
+            features::fps_current,
+            features::fps_widget_stats,
+            features::fps_widget_settings,
+            features::fps_widget_settings_save,
             features::clips_stop,
             features::clips_is_recording,
             features::clips_open,
+            features::clips_open_location,
+            features::clips_rename,
             features::clips_delete,
             get_config,
             default_config,
@@ -907,3 +935,9 @@ mod tests {
         let _ = fs::remove_file(path);
     }
 }
+
+
+
+
+
+
