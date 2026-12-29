@@ -26,4 +26,11 @@
   <ItemGroup><Resource Include="slipi.ico" /></ItemGroup>
   <ItemGroup><Using Remove="System.Windows.Forms" /><Using Remove="System.Drawing" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="lang\*.json" LogicalName="lang.%(Filename).json" WithCulture="false" /></ItemGroup>
+  <!-- The Rust migration archive keeps a copy of the old WPF project for reference.
+       Exclude that snapshot from this project's default recursive SDK globs. -->
+  <ItemGroup>
+    <Compile Remove="SLIPI_CONTROL_RUST\**\*.cs" />
+    <Page Remove="SLIPI_CONTROL_RUST\**\*.xaml" />
+    <ApplicationDefinition Remove="SLIPI_CONTROL_RUST\**\App.xaml" />
+  </ItemGroup>
 </Project>
