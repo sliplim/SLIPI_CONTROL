@@ -165,14 +165,11 @@ public partial class MainWindow
         return tool;
     }
 
-    async Task EditClip(double from, double to, double megabytes)
+    async Task EditClip(string source, double from, double to, double megabytes)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Video|*.mp4;*.mkv;*.mov" };
-        if (dialog.ShowDialog() != true) return;
         var tool = await EnsureFfmpeg();
         if (tool == null) return;
-        var source = dialog.FileName;
-        var output = Path.Combine(Path.GetDirectoryName(source), Path.GetFileNameWithoutExtension(source) + $"_{(megabytes > 0 ? "small" : "cut")}_{DateTime.Now:HHmmss}.mp4");
+                var output = Path.Combine(Path.GetDirectoryName(source), Path.GetFileNameWithoutExtension(source) + $"_{(megabytes > 0 ? "small" : "cut")}_{DateTime.Now:HHmmss}.mp4");
         string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
         ClipStatus(L("Обрабатываю…", "Working…"));
         if (megabytes <= 0)
@@ -217,6 +214,7 @@ public partial class MainWindow
         var p = Profiles().FirstOrDefault(x => Process.GetProcessesByName(x.Game).Length > 0);
         if (p == null) return;
         activeProfile = p;
+        ((MainViewModel)DataContext).Game = p.Game;   // для отчётов и карточек игр
         RefreshGames();
         addedCross = p.Crosshair && !crosshairs.Overlay.IsOn;
         addedWidget = p.Widget && widget == null;
@@ -227,85 +225,6 @@ public partial class MainWindow
         if (addedReplay) await SetReplay(true);
     }
 
-    static void Choice(StackPanel panel, string title, string setting, string fallback, IEnumerable<(string Label, string Value)> options)
-    {
-        panel.Children.Add(new TextBlock { Text = title, Margin = new Thickness(0, 8, 0, 4), Opacity = 0.7 });
-        var row = new WrapPanel();
-        foreach (var (label, value) in options)
-        {
-            var radio = new RadioButton { Content = label, GroupName = setting, Foreground = Brushes.White, Margin = new Thickness(0, 0, 16, 6), IsChecked = ReadSetting(setting, fallback) == value };
-            radio.Checked += (sender, e) => File.WriteAllText(ClipFile(setting), value);
-            row.Children.Add(radio);
-        }
-        panel.Children.Add(row);
-    }
-
     static TextBox Input(string text, double width) => new() { Text = text, Width = width, Margin = new Thickness(0, 0, 10, 6), Padding = new Thickness(6, 4, 6, 4),
         Foreground = Brushes.White, Background = new SolidColorBrush(Color.FromRgb(39, 35, 47)), BorderThickness = new Thickness(0) };
-
-    void InitClips()
-    {
-        var panel = new StackPanel();
-        replayTimer = new DispatcherTimer();
-        replayTimer.Tick += async (sender, e) =>
-        {
-            if (replayBusy || replay == null) return;
-            replayBusy = true;
-            try { await Rotate(); }
-            catch (Exception x) { ClipStatus(x.Message); }
-            replayBusy = false;
-        };
-
-        panel.Children.Add(Head(L("Повтор последних секунд", "Instant replay")));
-        replayBox = new CheckBox { Content = L("Повтор включён (клавиша сохранения в «Настройках», по умолчанию F4)", "Replay on (save key in Settings, F4 by default)") };
-        replayBox.Click += async (sender, e) => await SetReplay(replayBox.IsChecked == true);
-        panel.Children.Add(replayBox);
-        Choice(panel, L("Длина повтора", "Replay length"), "length", "30", [("15 s", "15"), ("30 s", "30"), ("60 s", "60"), ("120 s", "120")]);
-        panel.Children.Add(Make(L("Сохранить сейчас", "Save now"), () => _ = SaveReplay()));
-        clipStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
-        panel.Children.Add(clipStatus);
-
-        panel.Children.Add(Head(L("Качество и звук", "Quality and audio")));
-        Choice(panel, "FPS", "fps", "60", [("30", "30"), ("60", "60")]);
-        Choice(panel, L("Качество", "Quality"), "mbit", "12", [(L("Низкое", "Low"), "6"), (L("Среднее", "Medium"), "12"), (L("Высокое", "High"), "24")]);
-        try
-        {
-            var system = (L("По умолчанию", "Default"), "");
-            Choice(panel, L("Звук системы", "System audio"), "speaker", "", new[] { system }.Concat(ScreenRecorderLib.Recorder.GetSystemAudioLoopbackDevices().Select(d => (d.FriendlyName, d.DeviceName))).ToList());
-            Choice(panel, L("Микрофон", "Microphone"), "micdevice", "", new[] { system }.Concat(ScreenRecorderLib.Recorder.GetSystemAudioCaptureDevices().Select(d => (d.FriendlyName, d.DeviceName))).ToList());
-        }
-        catch (Exception e) { panel.Children.Add(new TextBlock { Text = e.Message, TextWrapping = TextWrapping.Wrap }); }
-
-        panel.Children.Add(Head(L("Обрезка и сжатие", "Trim and compress")));
-        var from = Input("0", 70); var to = Input("15", 70); var size = Input("10", 70);
-        var row = new WrapPanel();
-        row.Children.Add(new TextBlock { Text = L("С секунды  ", "From second  ") }); row.Children.Add(from);
-        row.Children.Add(new TextBlock { Text = L("по  ", "to  ") }); row.Children.Add(to);
-        row.Children.Add(new TextBlock { Text = L("Размер, МБ  ", "Size, MB  ") }); row.Children.Add(size);
-        panel.Children.Add(row);
-        async Task Edit(bool compress)
-        {
-            try
-            {
-                double.TryParse(from.Text, out var a); double.TryParse(to.Text, out var b); double.TryParse(size.Text, out var mb);
-                await EditClip(a, b, compress ? Math.Max(1, mb) : 0);
-            }
-            catch (Exception e) { ClipStatus(e.Message); }
-        }
-        panel.Children.Add(Make(L("Выбрать видео и обрезать", "Choose video and trim"), () => _ = Edit(false)));
-        panel.Children.Add(Make(L("Выбрать видео и сжать", "Choose video and compress"), () => _ = Edit(true)));
-
-        var checking = false;
-        var watch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        watch.Tick += async (sender, e) =>
-        {
-            if (checking) return;
-            checking = true;
-            try { await CheckProfiles(); }
-            catch (Exception x) { ClipStatus(x.Message); }
-            checking = false;
-        };
-        watch.Start();
-        Tabs.Items.Add(Page(L("Клипы", "Clips"), "\uE8B2", panel));
-    }
 }

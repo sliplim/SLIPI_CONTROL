@@ -61,7 +61,6 @@ public partial class MainViewModel
         if (running == gaming) return;
         gaming = running;
         Session(running);
-        Say(Profile(running ? "game" : "work"));
     }
 
     string Profile(string name)
