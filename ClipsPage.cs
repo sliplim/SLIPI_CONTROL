@@ -13,28 +13,6 @@ namespace SlipiControl;
 
 public partial class MainWindow
 {
-    [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IThumbFactory { [PreserveSig] int GetImage(ThumbSize size, int flags, out nint bitmap); }
-    [StructLayout(LayoutKind.Sequential)] struct ThumbSize { public int Width, Height; }
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
-    static extern void SHCreateItemFromParsingName(string path, nint context, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IThumbFactory factory);
-    [DllImport("gdi32.dll")] static extern bool DeleteObject(nint handle);
-
-    static BitmapSource Thumbnail(string path)
-    {
-        try
-        {
-            var iid = typeof(IThumbFactory).GUID;
-            SHCreateItemFromParsingName(path, 0, ref iid, out var factory);
-            if (factory.GetImage(new ThumbSize { Width = 480, Height = 270 }, 0, out var handle) != 0) return null;
-            var image = Imaging.CreateBitmapSourceFromHBitmap(handle, 0, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            image.Freeze();
-            DeleteObject(handle);
-            return image;
-        }
-        catch { return null; }
-    }
-
     // ── общие элементы ──
     static TextBlock Glyph(string glyph, double size) => new() { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = size,
         Foreground = Hex("#A78BFA"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
