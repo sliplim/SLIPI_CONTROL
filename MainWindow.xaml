@@ -55,7 +55,7 @@
   </Style.Triggers></Style></Grid.Style>
   <DockPanel Margin="20,12,20,18">
    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"><Button Style="{StaticResource Caption}" Content="&#xE921;" Click="Minimize"/><Button Style="{StaticResource Caption}" Content="&#xE922;" Click="Toggle"/><Button Style="{StaticResource Caption}" Content="&#xE8BB;" Click="Shut"/></StackPanel>
+    <StackPanel x:Name="CaptionButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"><Button Style="{StaticResource Caption}" Content="&#xE921;" Click="Minimize"/><Button Style="{StaticResource Caption}" Content="&#xE922;" Click="Toggle"/><Button Style="{StaticResource Caption}" Content="&#xE8BB;" Click="Shut"/></StackPanel>
     <StackPanel Orientation="Horizontal">
      <Border Background="#16181C" CornerRadius="7" Width="28" Height="28"><Polyline Points="20,8 9,8 9,14 19,14 19,20 8,20" Stroke="{StaticResource Accent}" StrokeThickness="3"/></Border>
      <TextBlock Text="SLIPI CONTROL  /" FontSize="13" Opacity="0.58" Margin="15,0,9,0" VerticalAlignment="Center"/>

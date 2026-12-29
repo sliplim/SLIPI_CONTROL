@@ -72,7 +72,7 @@ public partial class MainWindow
         Quick("\uE7FC", L("Открыть игры", "Games"), () => Tabs.SelectedIndex = 1);
         Quick("\uE9D2", L("Мониторинг", "Monitoring"), () => Tabs.SelectedIndex = 4);
         Quick("\uE7B3", "HUD", () => Do("widget"));
-        Quick("\uE713", L("Настройки", "Settings"), () => Tabs.SelectedIndex = 5);
+        Quick("\uE713", L("Настройки", "Settings"), () => Tabs.SelectedIndex = 7);
 
         var graphs = new StackPanel { Children = { Head(L("Нагрузка за последнюю минуту", "Load, last minute")),
             Text("CPU", 11, 0.6), new Graph { Values = vm.CpuHistory, Height = 80 }, Text("GPU", 11, 0.6), new Graph { Values = vm.GpuHistory, Height = 80 } } };
@@ -99,8 +99,22 @@ public partial class MainWindow
             grid.Children.Add(wide); grid.Children.Add(narrow);
             return grid;
         }
+        var frames = new System.Collections.ObjectModel.ObservableCollection<double>(new double[60]);
+        var frameTimes = new System.Collections.ObjectModel.ObservableCollection<double>(new double[60]);
+        var fpsText = Text(L("FPS: нажмите «Включить»", "FPS: press Enable"), 18); var msText = Text("Frametime: —", 12, 0.7);
+        var enable = Make(L("Включить FPS", "Enable FPS"), async () => { var problem = await Fps.Start(); if (problem != null) { fpsText.Text = Tr.T(problem); AddNotice(problem); } });
+        var frameCard = CardBox(new StackPanel { Children = { Head("FPS / Frametime"), fpsText, new Graph { Values = frames, Height = 70, NoLabels = true },
+            msText, new Graph { Values = frameTimes, Height = 50, NoLabels = true }, enable } });
+        updates.Add(() =>
+        {
+            var fps = activeProfile == null ? 0 : Fps.For(activeProfile.Game);
+            frames.RemoveAt(0); frames.Add(Math.Min(100, fps / 3));            // шкала до 300 FPS
+            frameTimes.RemoveAt(0); frameTimes.Add(fps > 0 ? Math.Min(100, 1000 / fps * 2) : 0);   // шкала до 50 мс
+            if (fps <= 0) return;
+            fpsText.Text = $"{fps:0} FPS"; msText.Text = $"Frametime: {1000 / fps:0.0} ms";
+        });
         var page = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = new StackPanel { Children = { stats, Row(session, CardBox(quick)), Row(CardBox(graphs), CardBox(status)) } } };
+            Content = new StackPanel { Children = { stats, Row(session, CardBox(quick)), frameCard, Row(CardBox(graphs), CardBox(status)) } } };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (sender, e) => { if (page.IsVisible && WindowState != WindowState.Minimized) foreach (var update in updates) update(); };
         timer.Start();

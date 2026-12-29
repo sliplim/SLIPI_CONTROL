@@ -24,27 +24,7 @@ public partial class MainWindow : Window
     void Toggle(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     void Go(object s, RoutedEventArgs e)
     {
-        var requested = (string)((FrameworkElement)s).Tag;
-        var root = requested is "Оптимизация" or "Очистка" or "Персонализация" or "История" or "Настройки"
-            ? Tabs.Items.OfType<TabItem>().FirstOrDefault(t => (t.Header as string) == (Tr.English ? "Settings" : "Настройки"))
-            : Tabs.Items.OfType<TabItem>().FirstOrDefault(t => (t.Header as string) == requested || (t.Header as string) == Tr.T(requested));
-        if (root == null) return;
-        Tabs.SelectedItem = root;
-        SelectNested(root.Content, requested);
-    }
-
-    static bool SelectNested(object node, string header)
-    {
-        if (node is TabControl control)
-        {
-            var localized = Tr.T(header);
-            var target = control.Items.OfType<TabItem>().FirstOrDefault(t =>
-                (t.Header as string) == header || (t.Header as string) == localized);
-            if (target != null) { target.IsSelected = true; return true; }
-            foreach (TabItem item in control.Items)
-                if (SelectNested(item.Content, header)) { item.IsSelected = true; return true; }
-        }
-        return false;
+        if (FindTab((string)((FrameworkElement)s).Tag) is { } target) Tabs.SelectedItem = target;
     }
     void Info(object s, RoutedEventArgs e) => MessageBox.Show(((MainViewModel)DataContext).Hardware, "SLIPI CONTROL");
     void Run(object s, RoutedEventArgs e)

@@ -37,7 +37,8 @@ public partial class MainWindow
 
     static bool Register(int i) => true;   // клавиши ловит общий перехватчик из Loc.cs
 
-    void Status(string text) { text = Tr.T(text); if (clipStatus != null) clipStatus.Text = text; }
+    void Status(string text) {
+        AddNotice(text); text = Tr.T(text); if (clipStatus != null) clipStatus.Text = text; }
 
     void Do(string id)
     {
@@ -259,12 +260,25 @@ public partial class MainWindow
             diagnostics.Header = "Мониторинг";
             Tabs.Items.Add(diagnostics);
         }
-        var settingsPages = new[] { optimization, cleanup, personalization, history, settings };
-        if (settingsPages.Any(x => x != null))
+        if (personalization != null) { personalization.Header = "Персонализация"; personalization.Content = BuildDesktop(); Tabs.Items.Add(personalization); }
+        if (optimization != null)
         {
-            var inner = Group(settingsPages);
-            Tabs.Items.Add(Root("Настройки", "Settings", "", inner));
+            var parts = new List<TabItem> { new() { Header = "Настройки Windows", Content = optimization.Content } };
+            optimization.Content = null;
+            if (cleanup != null) { parts.Add(new() { Header = "Очистка", Content = cleanup.Content }); cleanup.Content = null; }
+            optimization.Header = "Оптимизация";
+            optimization.Content = Group(parts.ToArray());
+            Tabs.Items.Add(optimization);
         }
+        if (history != null && diagnostics?.Content is DockPanel holder && holder.Children.OfType<TabControl>().FirstOrDefault() is { } views)
+        {
+            var past = new TabItem { Header = "История", Content = history.Content, Style = null };
+            history.Content = null;
+            views.Items.Add(past);
+        }
+        if (settings != null) { settings.Header = "Настройки"; Tabs.Items.Add(settings); }
+        InitHeader();
+
         // Refresh the shared capture library whenever its destination is selected.
         Tabs.SelectionChanged += async (_, e) =>
         {

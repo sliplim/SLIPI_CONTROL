@@ -1,263 +1,241 @@
-using System;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using W = System.Windows;
-using C = System.Windows.Controls;
-using M = System.Windows.Media;
-using Reg = Microsoft.Win32.Registry;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 namespace SlipiControl;
 
-class DesktopCfg
+public class Desk
 {
-    public int Style { get; set; }
-    public string Color { get; set; } = "#14102A";
-    public double Alpha { get; set; } = 0.6;
-    public bool AutoHide { get; set; }
-    public bool Center { get; set; } = true;
-    public bool Seconds { get; set; }
-    public bool TaskView { get; set; } = true;
-    public bool Dark { get; set; } = true;
-    public bool Glass { get; set; } = true;
-    public int Edge { get; set; } = -1;
-    public DesktopCfg Copy() => (DesktopCfg)MemberwiseClone();
+    public bool Bar { get; set; }
+    public bool Floating { get; set; } = true;
+    public bool Bottom { get; set; }
+    public bool Dock { get; set; }
+    public bool Clock { get; set; }
+    public bool Monitor { get; set; }
+    public bool OnTop { get; set; }
+    public bool HideTaskbar { get; set; }
+    public double Size { get; set; } = 36;
+    public double Opacity { get; set; } = 0.85;
+    public double Radius { get; set; } = 14;
+    public string Accent { get; set; } = "#8B5CF6";
+    public string Theme { get; set; } = "#130C24";
+    public List<string> Pins { get; set; } = ["explorer.exe", "notepad.exe", "taskmgr.exe", "calc.exe"];
 }
 
-class DesktopPage : C.DockPanel
+public partial class MainWindow
 {
-    const string Adv = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
-    const string Per = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-    static string Saved => System.IO.Path.Combine(App.DataDir, "desktop.json");
-    static string L(string ru, string en) => Tr.English ? en : ru;
-    static object Res(string key) => W.Application.Current.FindResource(key);
-    static M.Color Parse(string hex) => (M.Color)M.ColorConverter.ConvertFromString(hex);
+    static string DeskFile => Path.Combine(App.DataDir, "desktop.json");
+    Desk desk = File.Exists(DeskFile) ? JsonSerializer.Deserialize<Desk>(File.ReadAllText(DeskFile)) : new Desk();
+    readonly List<Window> deskWindows = [];
+    DispatcherTimer deskTimer;
 
-    DesktopCfg applied, draft, previous;
-    readonly C.Border preview = new() { Height = 150, CornerRadius = new(16), Margin = new(0, 0, 0, 10), ClipToBounds = true, Background = new M.LinearGradientBrush(Parse("#3B1D6E"), Parse("#0B0914"), 35) };
-    readonly C.WrapPanel options = new();
-    readonly C.TextBlock status = new() { TextWrapping = W.TextWrapping.Wrap };
-    readonly W.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    [StructLayout(LayoutKind.Sequential)] struct AppBar { public int Size; public nint Window; public uint Message, Edge; public int L, T, R, B; public nint Param; }
+    [DllImport("shell32.dll")] static extern nint SHAppBarMessage(uint message, ref AppBar data);
+    bool taskbarHidden;
 
-    public DesktopPage()
+    // Автоскрытие штатной панели: обратимо, возвращается при выключении и выходе.
+    void Taskbar(bool hide)
     {
-        applied = ReadSystem();
-        try
+        if (hide == taskbarHidden) return;
+        var data = new AppBar { Size = Marshal.SizeOf<AppBar>(), Param = hide ? 1 : 2 };
+        SHAppBarMessage(10, ref data);
+        taskbarHidden = hide;
+    }
+
+    Window DeskWindow(UIElement child, Func<Size, Point> place, double radius, double width = double.NaN)
+    {
+        var background = new SolidColorBrush(Color.FromRgb(14, 11, 22)) { Opacity = desk.Opacity };
+        var window = new Window
         {
-            if (File.Exists(Saved) && JsonSerializer.Deserialize<DesktopCfg>(File.ReadAllText(Saved)) is { } s)
-                (applied.Style, applied.Color, applied.Alpha, applied.Edge) = (s.Style, s.Color, s.Alpha, s.Edge);
-        }
-        catch (Exception ex) { status.Text = ex.Message; }
-        draft = applied.Copy();
-        previous = applied.Copy();
-        var actions = new C.WrapPanel();
-        actions.Children.Add(Btn(L("Применить", "Apply"), Apply));
-        actions.Children.Add(Btn(L("Отменить", "Cancel"), () => Use(applied)));
-        actions.Children.Add(Btn(L("Сбросить", "Reset"), () => Use(new DesktopCfg())));
-        actions.Children.Add(Btn(L("Вернуть предыдущую", "Restore previous"), () => { Use(previous); Apply(); }));
-        actions.Children.Add(Btn(L("Сохранить тему", "Save theme"), Export));
-        actions.Children.Add(Btn(L("Загрузить тему", "Load theme"), Import));
-        var title = new C.TextBlock { Text = L("Персонализация рабочего стола", "Desktop personalization"), FontSize = 24, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap, Margin = new(0, 0, 0, 12) };
-        foreach (var top in new W.FrameworkElement[] { title, preview, actions }) { SetDock(top, C.Dock.Top); Children.Add(top); }
-        SetDock(status, C.Dock.Bottom);
-        Children.Add(status);
-        Children.Add(new C.ScrollViewer { Content = options, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled });
-        timer.Tick += (_, _) => Paint();
-        timer.IsEnabled = applied.Style != 0;
-        Build();
-        if (applied.Edge >= 0) Dispatcher.BeginInvoke(new Action(() => ShowPanel(applied.Edge)));
-    }
-
-    SidePanel panel;
-
-    void ShowPanel(int edge)
-    {
-        panel?.Close();
-        panel = edge < 0 ? null : new SidePanel(edge, draft.Color, draft.Alpha);
-        panel?.Show();
-        applied.Edge = draft.Edge = edge;
-        File.WriteAllText(Saved, JsonSerializer.Serialize(applied));
-    }
-
-    void Use(DesktopCfg cfg) { draft = cfg.Copy(); Build(); }
-
-    C.Button Btn(string text, Action run)
-    {
-        var b = new C.Button { Content = text };
-        b.Click += (_, _) => { try { run(); } catch (Exception ex) { status.Text = ex.Message; } };
-        return b;
-    }
-
-    C.StackPanel Card(string title)
-    {
-        var panel = new C.StackPanel();
-        panel.Children.Add(new C.TextBlock { Text = title, FontSize = 16, FontWeight = W.FontWeights.SemiBold, Margin = new(0, 0, 0, 10) });
-        options.Children.Add(new C.Border { Style = (W.Style)Res("Card"), Width = 340, Margin = new(0, 0, 12, 12), Child = panel });
-        return panel;
-    }
-
-    void Switch(C.Panel panel, string text, bool value, Action<bool> set)
-    {
-        var box = new C.CheckBox { Content = text, IsChecked = value, Style = (W.Style)Res("Switch") };
-        box.Click += (_, _) => { set(box.IsChecked == true); Preview(); };
-        panel.Children.Add(box);
-    }
-
-    void Build()
-    {
-        options.Children.Clear();
-        var bar = Card(L("Панель задач", "Taskbar"));
-        var styles = new C.WrapPanel();
-        string[] names = { L("Обычная", "Default"), L("Сплошная", "Solid"), L("Прозрачная", "Clear"), "Blur", "Acrylic" };
-        for (var i = 0; i < names.Length; i++)
-        {
-            var mode = i;
-            styles.Children.Add(Btn(names[i], () => { draft.Style = mode; Preview(); }));
-        }
-        bar.Children.Add(styles);
-        var colors = new C.WrapPanel();
-        foreach (var hex in new[] { "#14102A", "#6D28D9", "#000000", "#2E3440", "#E11D74", "#0EA5E9" })
-        {
-            var swatch = Btn("    ", () => { draft.Color = hex; Preview(); });
-            swatch.Background = new M.SolidColorBrush(Parse(hex));
-            colors.Children.Add(swatch);
-        }
-        bar.Children.Add(colors);
-        bar.Children.Add(new C.TextBlock { Text = L("Непрозрачность", "Opacity") });
-        var alpha = new C.Slider { Minimum = 0.05, Maximum = 1, Value = draft.Alpha };
-        alpha.ValueChanged += (_, e) => { draft.Alpha = e.NewValue; Preview(); };
-        bar.Children.Add(alpha);
-        bar.Children.Add(new C.TextBlock { Text = L("Стиль и цвет рассчитаны на Windows 10. В Windows 11 они могут не действовать.", "Style and color target Windows 10. They may have no effect on Windows 11."), FontSize = 11, Opacity = 0.6, TextWrapping = W.TextWrapping.Wrap });
-        Switch(bar, L("Автоскрытие", "Auto-hide"), draft.AutoHide, v => draft.AutoHide = v);
-        Switch(bar, L("Значки по центру (Win 11)", "Centered icons (Win 11)"), draft.Center, v => draft.Center = v);
-        Switch(bar, L("Секунды на часах", "Clock seconds"), draft.Seconds, v => draft.Seconds = v);
-        Switch(bar, L("Кнопка «Представление задач»", "Task View button"), draft.TaskView, v => draft.TaskView = v);
-
-        var look = Card(L("Оформление и рабочий стол", "Appearance and desktop"));
-        Switch(look, L("Тёмная тема Windows", "Windows dark theme"), draft.Dark, v => draft.Dark = v);
-        Switch(look, L("Эффекты прозрачности", "Transparency effects"), draft.Glass, v => draft.Glass = v);
-        look.Children.Add(Btn(L("Сменить обои…", "Change wallpaper…"), Wallpaper));
-        look.Children.Add(Btn(L("Скрыть или показать значки", "Hide or show icons"), ToggleIcons));
-
-        var own = Card(L("Своя панель SLIPI", "SLIPI panel"));
-        var edges = new C.WrapPanel();
-        string[] places = { L("Сверху", "Top"), L("Снизу", "Bottom"), L("Слева", "Left"), L("Справа", "Right"), L("Выключить", "Off") };
-        for (var i = 0; i < places.Length; i++)
-        {
-            var edge = i < 4 ? i : -1;
-            edges.Children.Add(Btn(places[i], () => ShowPanel(edge)));
-        }
-        own.Children.Add(edges);
-
-        var themes = Card(L("Готовые темы", "Presets"));
-        var list = new C.WrapPanel();
-        foreach (var (name, style, hex, a, dark) in new[] { ("Hyprland Dark", 4, "#14102A", 0.55, true), ("Neon Purple", 4, "#6D28D9", 0.5, true), ("AMOLED Black", 1, "#000000", 1.0, true), ("Nord", 4, "#2E3440", 0.75, true), ("Glassmorphism", 3, "#FFFFFF", 0.2, false), ("Windows Modern", 0, "#14102A", 0.6, true) })
-            list.Children.Add(Btn(name, () => { (draft.Style, draft.Color, draft.Alpha, draft.Dark) = (style, hex, a, dark); Build(); }));
-        themes.Children.Add(list);
-        Preview();
-    }
-
-    void Preview()
-    {
-        var c = draft;
-        var color = Parse(c.Style == 0 ? (c.Dark ? "#202020" : "#EEEEEE") : c.Color);
-        if (c.Style > 1) color.A = (byte)(c.Alpha * 255);
-        var icons = new C.StackPanel { Orientation = C.Orientation.Horizontal, HorizontalAlignment = c.Center ? W.HorizontalAlignment.Center : W.HorizontalAlignment.Left, VerticalAlignment = W.VerticalAlignment.Center };
-        for (var i = 0; i < (c.TaskView ? 6 : 5); i++)
-            icons.Children.Add(new C.Border { Width = 16, Height = 16, Margin = new(4, 0, 4, 0), CornerRadius = new(4), Background = M.Brushes.MediumPurple });
-        var bar = new C.Grid { Height = c.AutoHide ? 3 : 30, VerticalAlignment = W.VerticalAlignment.Bottom, Background = new M.SolidColorBrush(color) };
-        bar.Children.Add(icons);
-        bar.Children.Add(new C.TextBlock { Text = DateTime.Now.ToString(c.Seconds ? "HH:mm:ss" : "HH:mm"), Foreground = c.Style == 0 && !c.Dark ? M.Brushes.Black : M.Brushes.White, HorizontalAlignment = W.HorizontalAlignment.Right, VerticalAlignment = W.VerticalAlignment.Center, Margin = new(0, 0, 10, 0) });
-        var root = new C.Grid();
-        root.Children.Add(new C.Border { Width = 210, Height = 80, CornerRadius = new(10), Margin = new(0, 0, 0, 20), BorderThickness = new(1), BorderBrush = M.Brushes.MediumPurple, Opacity = c.Glass ? 0.8 : 1, Background = c.Dark ? M.Brushes.Black : M.Brushes.White });
-        root.Children.Add(bar);
-        preview.Child = root;
-    }
-
-    static bool Flag(string key, string name, int def) => Reg.GetValue(key, name, def) is int v ? v != 0 : def != 0;
-
-    static DesktopCfg ReadSystem()
-    {
-        var bar = new AppBar { Size = Marshal.SizeOf<AppBar>() };
-        return new()
-        {
-            AutoHide = (SHAppBarMessage(4, ref bar) & 1) != 0, Center = Flag(Adv, "TaskbarAl", 1),
-            Seconds = Flag(Adv, "ShowSecondsInSystemClock", 0), TaskView = Flag(Adv, "ShowTaskViewButton", 1),
-            Dark = !Flag(Per, "SystemUsesLightTheme", 0), Glass = Flag(Per, "EnableTransparency", 1)
+            WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false,
+            ShowActivated = false, Topmost = desk.OnTop, ResizeMode = ResizeMode.NoResize, Foreground = Brushes.White,
+            SizeToContent = double.IsNaN(width) ? SizeToContent.WidthAndHeight : SizeToContent.Height,
+            Content = new Border { CornerRadius = new CornerRadius(radius), Background = background, Padding = new Thickness(12, 4, 12, 4),
+                BorderBrush = Hex(desk.Accent), BorderThickness = new Thickness(radius > 0 ? 1 : 0), Child = child }
         };
+        if (!double.IsNaN(width)) window.Width = width;
+        void Move() { var p = place(new Size(window.ActualWidth, window.ActualHeight)); window.Left = p.X; window.Top = p.Y; }
+        window.SizeChanged += (s, e) => Move();
+        window.Show();
+        deskWindows.Add(window);
+        return window;
     }
 
-    void Apply()
+    Button DeskButton(object content, string tip, Action run)
     {
-        try
+        var button = new Button { Content = content, ToolTip = tip, Background = Brushes.Transparent, Margin = new Thickness(2, 0, 2, 0) };
+        button.Click += (s, e) => { try { run(); } catch (Exception x) { AddNotice(x.Message); } };
+        return button;
+    }
+
+    void ApplyDesk()
+    {
+        File.WriteAllText(DeskFile, JsonSerializer.Serialize(desk));
+        foreach (var window in deskWindows) window.Close();
+        deskWindows.Clear();
+        deskTimer?.Stop();
+        Taskbar(desk.HideTaskbar);
+        Background = new LinearGradientBrush(((SolidColorBrush)new BrushConverter().ConvertFrom("#0A0812")).Color,
+            (Color)ColorConverter.ConvertFromString(desk.Theme), 45);
+        var updates = new List<Action>();
+        var vm = (MainViewModel)DataContext;
+        var screen = SystemParameters.WorkArea;
+        var gap = desk.Floating ? 10.0 : 0;
+        if (desk.Bar)
         {
-            previous = applied.Copy();
-            var c = applied = draft.Copy();
-            Reg.SetValue(Adv, "TaskbarAl", c.Center ? 1 : 0);
-            Reg.SetValue(Adv, "ShowSecondsInSystemClock", c.Seconds ? 1 : 0);
-            Reg.SetValue(Adv, "ShowTaskViewButton", c.TaskView ? 1 : 0);
-            Reg.SetValue(Per, "SystemUsesLightTheme", c.Dark ? 0 : 1);
-            Reg.SetValue(Per, "AppsUseLightTheme", c.Dark ? 0 : 1);
-            Reg.SetValue(Per, "EnableTransparency", c.Glass ? 1 : 0);
-            var bar = new AppBar { Size = Marshal.SizeOf<AppBar>(), Window = FindWindow("Shell_TrayWnd", null), Param = c.AutoHide ? 1 : 2 };
-            SHAppBarMessage(10, ref bar);
-            foreach (var what in new[] { "TraySettings", "ImmersiveColorSet" })
-                SendMessageTimeout(0xffff, 0x1A, 0, what, 2, 500, out _);
-            Paint();
-            timer.IsEnabled = c.Style != 0;
-            File.WriteAllText(Saved, JsonSerializer.Serialize(c));
-            status.Text = L("Применено.", "Applied.");
+            var row = new DockPanel { Height = desk.Size, LastChildFill = true };
+            var start = DeskButton("◆ SLIPI", "SLIPI CONTROL", () => { Show(); WindowState = WindowState.Normal; Activate(); });
+            var stats = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+            var time = new TextBlock { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeights.SemiBold };
+            System.Windows.Controls.DockPanel.SetDock(start, Dock.Left);
+            System.Windows.Controls.DockPanel.SetDock(stats, Dock.Right);
+            row.Children.Add(start); row.Children.Add(stats); row.Children.Add(time);
+            updates.Add(() => { time.Text = DateTime.Now.ToString("HH:mm  •  ddd, d MMM"); stats.Text = $"CPU {vm.CpuLoad:0}%   GPU {vm.GpuLoad:0}%   RAM {vm.RamLoad:0}%"; });
+            var width = desk.Floating ? screen.Width * 0.7 : screen.Width;
+            DeskWindow(row, s => new Point(screen.Left + (screen.Width - s.Width) / 2, desk.Bottom ? screen.Bottom - s.Height - gap : screen.Top + gap),
+                desk.Floating ? desk.Radius : 0, width);
         }
-        catch (Exception ex) { status.Text = ex.Message; }
+        if (desk.Dock)
+        {
+            var icons = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var pin in desk.Pins)
+            {
+                var path = File.Exists(pin) ? pin : Path.Combine(Environment.SystemDirectory, pin);
+                if (!File.Exists(path)) path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), pin);
+                var icon = new Image { Source = Icons.Get(path), Width = desk.Size, Height = desk.Size };
+                icons.Children.Add(DeskButton(icon, Path.GetFileNameWithoutExtension(pin), () => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })));
+            }
+            var lift = desk.Bar && desk.Bottom ? desk.Size + 24 : 0;
+            DeskWindow(icons, s => new Point(screen.Left + (screen.Width - s.Width) / 2, screen.Bottom - s.Height - 10 - lift), desk.Radius);
+        }
+        void Widget(bool on, Func<string> text, double size, double top)
+        {
+            if (!on) return;
+            var block = new TextBlock { FontSize = size, Margin = new Thickness(8), TextAlignment = TextAlignment.Center };
+            updates.Add(() => block.Text = text());
+            var window = DeskWindow(block, s => new Point(screen.Right - s.Width - 24, screen.Top + top), desk.Radius);
+            window.MouseLeftButtonDown += (s, e) => window.DragMove();
+        }
+        Widget(desk.Clock, () => DateTime.Now.ToString("HH:mm\ndddd, d MMMM"), 24, 70);
+        Widget(desk.Monitor, () => $"CPU {vm.CpuLoad:0}%\nGPU {vm.GpuLoad:0}%\nRAM {vm.RamLoad:0}%\n{vm.NetState}", 14, 190);
+        if (updates.Count == 0) return;
+        deskTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        deskTimer.Tick += (s, e) => updates.ForEach(u => u());
+        updates.ForEach(u => u());
+        deskTimer.Start();
     }
 
-    void Paint()
+    UIElement BuildDesktop()
     {
-        var col = Parse(applied.Color);
-        var policy = new Accent { State = applied.Style, Flags = 2, Color = ((uint)(byte)(applied.Alpha * 255) << 24) | (uint)(col.B << 16 | col.G << 8 | col.R) };
-        var size = Marshal.SizeOf<Accent>();
-        var ptr = Marshal.AllocHGlobal(size);
-        Marshal.StructureToPtr(policy, ptr, false);
-        var data = new Composition { Attribute = 19, Data = ptr, Size = size };
-        foreach (var cls in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
-            for (nint h = 0; (h = FindWindowEx(0, h, cls, null)) != 0;)
-                SetWindowCompositionAttribute(h, ref data);
-        Marshal.FreeHGlobal(ptr);
+        var page = new StackPanel();
+        var vm = (MainViewModel)DataContext;
+        void Rebuild() { ApplyDesk(); }
+        CheckBox Switch(string text, bool value, Action<bool> set)
+        {
+            var box = new CheckBox { Style = (Style)FindResource("Switch"), Content = text, IsChecked = value };
+            box.Click += (s, e) => { set(box.IsChecked == true); Rebuild(); };
+            return box;
+        }
+        StackPanel Slide(string text, double min, double max, double value, Action<double> set)
+        {
+            var slider = new Slider { Minimum = min, Maximum = max, Value = value, Width = 260, HorizontalAlignment = HorizontalAlignment.Left };
+            slider.PreviewMouseLeftButtonUp += (s, e) => { set(slider.Value); Rebuild(); };
+            slider.KeyUp += (s, e) => { set(slider.Value); Rebuild(); };
+            return new StackPanel { Margin = new Thickness(0, 6, 0, 0), Children = { Text(text, 12, 0.6), slider } };
+        }
+        WrapPanel Row(params (string Name, Action Run)[] items)
+        {
+            var row = new WrapPanel();
+            foreach (var (name, run) in items) row.Children.Add(Make(name, run));
+            return row;
+        }
+        void Fill()
+        {
+            page.Children.Clear();
+            void Preset(bool bar, bool floating, bool bottom, bool dock, bool hide)
+            { desk.Bar = bar; desk.Floating = floating; desk.Bottom = bottom; desk.Dock = dock; desk.HideTaskbar = hide; Rebuild(); Fill(); }
+            page.Children.Add(Section(Head(L("Готовые стили", "Presets")), Row(
+                ("Hyprland", () => Preset(true, true, false, false, true)), ("macOS", () => Preset(true, false, false, true, true)),
+                (L("Плавающий Dock", "Floating dock"), () => Preset(false, true, true, true, true)), (L("Обычная Windows", "Plain Windows"), () => Preset(false, false, false, false, false)))));
+            page.Children.Add(Section(Head(L("Панель", "Bar")),
+                Switch(L("Панель SLIPI", "SLIPI bar"), desk.Bar, v => desk.Bar = v), Switch(L("Плавающая", "Floating"), desk.Floating, v => desk.Floating = v),
+                Switch(L("Внизу экрана", "At the bottom"), desk.Bottom, v => desk.Bottom = v), Switch(L("Поверх окон", "Above windows"), desk.OnTop, v => desk.OnTop = v),
+                Switch(L("Автоскрытие панели Windows", "Auto-hide Windows taskbar"), desk.HideTaskbar, v => desk.HideTaskbar = v),
+                Slide(L("Размер", "Size"), 26, 60, desk.Size, v => desk.Size = v), Slide(L("Непрозрачность", "Opacity"), 0.2, 1, desk.Opacity, v => desk.Opacity = v),
+                Slide(L("Скругление", "Roundness"), 0, 28, desk.Radius, v => desk.Radius = v)));
+            var pins = new WrapPanel();
+            foreach (var pin in desk.Pins)
+                pins.Children.Add(Make("✕ " + Path.GetFileNameWithoutExtension(pin), () => { desk.Pins.Remove(pin); Rebuild(); Fill(); }));
+            page.Children.Add(Section(Head("Dock"), Switch(L("Показывать Dock", "Show dock"), desk.Dock, v => desk.Dock = v), pins,
+                Make(L("Добавить программу", "Add an app"), () =>
+                {
+                    var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "EXE, LNK|*.exe;*.lnk", DereferenceLinks = false };
+                    if (dialog.ShowDialog() != true) return;
+                    desk.Pins.Add(dialog.FileName); Rebuild(); Fill();
+                })));
+            page.Children.Add(Section(Head(L("Виджеты рабочего стола (можно перетаскивать)", "Desktop widgets (draggable)")),
+                Switch(L("Часы", "Clock"), desk.Clock, v => desk.Clock = v), Switch(L("Система", "System"), desk.Monitor, v => desk.Monitor = v)));
+            void Theme(string back, string accent) { desk.Theme = back; desk.Accent = accent; Rebuild(); }
+            page.Children.Add(Section(Head(L("Тема и цвет панелей", "Theme and bar colour")), Row(
+                ("SLIPI Dark", () => Theme("#130C24", "#8B5CF6")), ("SLIPI Purple", () => Theme("#2A1152", "#A855F7")),
+                ("SLIPI Minimal", () => Theme("#0C0C0F", "#3F3F46")), (L("Розовый акцент", "Pink accent"), () => Theme("#1F0C1C", "#EC4899")))));
+            var windows = new WrapPanel();
+            foreach (var tweak in vm.Customs)
+            {
+                var box = new CheckBox { Style = (Style)FindResource("Switch"), Content = Tr.T(tweak.Title), Width = 360, Margin = new Thickness(0, 4, 20, 4), DataContext = tweak };
+                box.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, "Off");
+                windows.Children.Add(box);
+            }
+            Button Command(string name, ICommand command) => Make(name, () => command.Execute(null));
+            page.Children.Add(Section(Head(L("Windows: панель задач, Проводник, обои", "Windows: taskbar, Explorer, wallpaper")), windows,
+                new WrapPanel { Children = { Command(L("Выбрать обои", "Choose wallpaper"), vm.Pick), Command(L("Применить обои", "Apply wallpaper"), vm.Apply),
+                    Command(L("Вернуть прежние", "Restore previous"), vm.Undo), Command(L("Светлая / тёмная", "Light / dark"), vm.Theme) } }));
+        }
+        Fill();
+        Loaded += (s, e) => Rebuild();
+        Closed += (s, e) => { foreach (var window in deskWindows) window.Close(); Taskbar(false); };
+        return new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
 
-    void Export()
+    readonly List<string> notices = [];
+    TextBlock noticeCount;
+
+    void AddNotice(string text)
     {
-        var pick = new Microsoft.Win32.SaveFileDialog { Filter = "Theme|*.json", FileName = "theme.json" };
-        if (pick.ShowDialog() == true) File.WriteAllText(pick.FileName, JsonSerializer.Serialize(draft));
+        notices.Insert(0, $"{DateTime.Now:HH:mm}  {Tr.T(text)}");
+        if (notices.Count > 50) notices.RemoveAt(50);
+        if (noticeCount != null) noticeCount.Text = $" {notices.Count}";
     }
 
-    void Import()
+    void InitHeader()
     {
-        var pick = new Microsoft.Win32.OpenFileDialog { Filter = "Theme|*.json" };
-        if (pick.ShowDialog() == true) Use(JsonSerializer.Deserialize<DesktopCfg>(File.ReadAllText(pick.FileName)));
+        noticeCount = new TextBlock { FontSize = 11, Foreground = Brushes.White };
+        var bell = new Button { Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { Glyph("\uEA8F", 14), noticeCount } } };
+        var list = new StackPanel();
+        var popup = new Popup { PlacementTarget = bell, StaysOpen = false, AllowsTransparency = true,
+            Child = new Border { Width = 340, MaxHeight = 360, Padding = new Thickness(12), CornerRadius = new CornerRadius(12), Background = Hex("#14101F"),
+                BorderBrush = Hex("#2B2145"), BorderThickness = new Thickness(1), Child = new ScrollViewer { Content = list } } };
+        bell.Click += (s, e) =>
+        {
+            list.Children.Clear();
+            foreach (var n in notices.DefaultIfEmpty(L("Уведомлений нет", "No notifications")))
+                list.Children.Add(new TextBlock { Text = n, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            if (notices.Count > 0) list.Children.Add(Make(L("Очистить", "Clear"), () => { notices.Clear(); noticeCount.Text = ""; popup.IsOpen = false; }));
+            popup.IsOpen = true;
+        };
+        var language = new Button { Content = "RU / EN" };
+        language.Click += (s, e) => Tr.Save(Tr.English ? "ru" : "en");
+        foreach (var button in new[] { language, bell })
+        {
+            button.Margin = new Thickness(0, 0, 8, 0);
+            System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(button, true);
+            CaptionButtons.Children.Insert(0, button);
+        }
     }
-
-    void Wallpaper()
-    {
-        var pick = new Microsoft.Win32.OpenFileDialog { Filter = "Images|*.jpg;*.jpeg;*.png;*.bmp" };
-        if (pick.ShowDialog() == true) SystemParametersInfo(20, 0, pick.FileName, 3);
-    }
-
-    static void ToggleIcons()
-    {
-        var view = FindWindowEx(FindWindow("Progman", null), 0, "SHELLDLL_DefView", null);
-        for (nint w = 0; view == 0 && (w = FindWindowEx(0, w, "WorkerW", null)) != 0;)
-            view = FindWindowEx(w, 0, "SHELLDLL_DefView", null);
-        SendMessage(view, 0x111, 0x7402, 0);
-    }
-
-    [StructLayout(LayoutKind.Sequential)] struct AppBar { public int Size; public nint Window; public uint Callback, Edge; public int Left, Top, Right, Bottom; public nint Param; }
-    [StructLayout(LayoutKind.Sequential)] struct Accent { public int State, Flags; public uint Color; public int Animation; }
-    [StructLayout(LayoutKind.Sequential)] struct Composition { public int Attribute; public nint Data; public int Size; }
-    [DllImport("shell32.dll")] static extern nint SHAppBarMessage(uint msg, ref AppBar data);
-    [DllImport("user32.dll")] static extern int SetWindowCompositionAttribute(nint hwnd, ref Composition data);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint FindWindow(string cls, string name);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint FindWindowEx(nint parent, nint after, string cls, string name);
-    [DllImport("user32.dll")] static extern nint SendMessage(nint hwnd, uint msg, nint w, nint l);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint SendMessageTimeout(nint hwnd, uint msg, nint w, string l, uint flags, uint timeout, out nint result);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(uint action, uint param, string value, uint flags);
 }

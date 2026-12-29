@@ -59,6 +59,13 @@ static class Fps
         return null;
     }
 
+    public static double For(string name)
+    {
+        var ids = Process.GetProcessesByName(name).Select(p => p.Id).ToHashSet();
+        var recent = Frames.Where(f => ids.Contains(f.Pid) && Environment.TickCount64 - f.At < 2000).Select(f => f.Ms).ToList();
+        return recent.Count == 0 ? 0 : 1000 / recent.Average();
+    }
+
     public static string Current()
     {
         GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
