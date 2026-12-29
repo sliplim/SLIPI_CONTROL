@@ -1,0 +1,45 @@
+name: SLIPI CONTROL Rust
+on:
+  push:
+    branches: [main, rust-migration]
+    paths:
+      - 'SLIPI_CONTROL_RUST/**'
+      - '.github/workflows/build-rust.yml'
+  workflow_dispatch:
+jobs:
+  rust:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: SLIPI_CONTROL_RUST/apps/slipi/pnpm-lock.yaml
+      - name: Install and build SLIPI webview
+        shell: pwsh
+        working-directory: SLIPI_CONTROL_RUST/apps/slipi
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Build Rust desktop engine and SLIPI app
+        shell: pwsh
+        working-directory: SLIPI_CONTROL_RUST
+        run: cargo build --release -p norbanner -p slipi-control
+      - name: Stage portable application
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'SLIPI_CONTROL_RUST'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item 'SLIPI_CONTROL_RUST/target/release/slipi-control.exe' $stage
+          Copy-Item 'SLIPI_CONTROL_RUST/target/release/norbanner.exe' $stage
+          Copy-Item 'SLIPI_CONTROL_RUST/README.md' $stage
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath 'SLIPI_CONTROL_RUST.zip' -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SLIPI_CONTROL_RUST
+          path: SLIPI_CONTROL_RUST.zip

@@ -5,11 +5,31 @@ import { NorbannerSettings } from "./NorbannerSettings";
 import "./slipi-shell.css";
 
 type TabId = "home" | "games" | "crosshair" | "clips" | "personalization" | "settings";
-const tabs: { id: TabId; label: string }[] = [
-  { id: "home", label: "Главная" }, { id: "games", label: "Игры" },
-  { id: "crosshair", label: "Прицел" }, { id: "clips", label: "Клипы" },
-  { id: "personalization", label: "Персонализация" }, { id: "settings", label: "Настройки" },
-];
+type Language = "ru" | "en";
+const tabIds: TabId[] = ["home", "games", "crosshair", "clips", "personalization", "settings"];
+const ui = {
+  ru: {
+    tabs: { home: "Главная", games: "Игры", crosshair: "Прицел", clips: "Клипы", personalization: "Персонализация", settings: "Настройки" },
+    gameCenter: "ИГРОВОЙ ЦЕНТР", homeLead: "Игры, клипы и управление системой в одном месте.", connected: "Система подключена", waiting: "Ожидание данных",
+    cpu: "Загрузка процессора", ram: "Использование памяти", disk: "Системный диск", uptime: "Время работы", usedOf: "занято из", sinceBoot: "С момента запуска Windows",
+    quick: "БЫСТРЫЙ ДОСТУП", continue: "Открыть раздел", moduleState: "СОСТОЯНИЕ МОДУЛЕЙ", performance: "Система", cpuHistory: "CPU · замеров", telemetry: "Интерфейс и системная телеметрия", norbanner: "Настройки персонализации Norbanner", notMigrated: "Перенос Rust-модуля ещё не выполнен", poll: "Частота обновления: раз в", whileHome: "секунды, только на главной.",
+    app: "ПРИЛОЖЕНИЕ", settingsTitle: "Настройки SLIPI", settingsLead: "Язык интерфейса и частота системных замеров.", refresh: "Частота обновления главной", refreshHint: "Пауза между системными замерами", second: "секунда", seconds: "секунды", storage: "Параметр хранится локально. Системные замеры выполняются только на главной.",
+    modules: "Состояние модулей", pendingText: "Игры, прицел и запись клипов пока не перенесены в Rust и не подключены к этому интерфейсу.",
+    migrationKicker: "МОДУЛЬ В ПРОЦЕССЕ ПЕРЕНОСА", migrationBody: "Исходный код старого модуля сохранён для переноса. Управление его функциями в этой Rust-версии пока не подключено.",
+    language: "Язык интерфейса", langShort: "RU / EN", engineConfirm: "Запустить оболочку Norbanner? В зависимости от настроек она может заменить панель задач Windows и изменить рабочий стол.", engineSent: "Команда запуска отправлена.", engineFailed: "Не удалось запустить оболочку:", engineTitle: "СИСТЕМНЫЙ ДВИЖОК", engineBody: "Оболочка рабочего стола запускается отдельно и только по вашему действию.", engineHint: "Параметры Norbanner ниже можно менять без запуска оболочки; изменения применятся при её запуске.", launch: "Запустить оболочку", minimize: "Свернуть", close: "Закрыть",
+  },
+  en: {
+    tabs: { home: "Home", games: "Games", crosshair: "Crosshair", clips: "Clips", personalization: "Personalization", settings: "Settings" },
+    gameCenter: "GAMING CENTER", homeLead: "Games, clips, and system controls in one place.", connected: "System connected", waiting: "Waiting for data",
+    cpu: "Processor load", ram: "Memory usage", disk: "System drive", uptime: "Uptime", usedOf: "used of", sinceBoot: "Since Windows started",
+    quick: "QUICK ACCESS", continue: "Open section", moduleState: "MODULE STATUS", performance: "System", cpuHistory: "CPU · samples", telemetry: "Interface and system telemetry", norbanner: "Norbanner personalization settings", notMigrated: "Rust module migration is not complete", poll: "Refresh interval:", whileHome: "seconds, while Home is open.",
+    app: "APPLICATION", settingsTitle: "SLIPI settings", settingsLead: "Interface language and system sampling interval.", refresh: "Home refresh interval", refreshHint: "Pause between system samples", second: "second", seconds: "seconds", storage: "This setting is stored locally. System sampling runs only on Home.",
+    modules: "Module status", pendingText: "Games, crosshair, and clip recording have not yet been migrated to Rust or connected to this interface.",
+    migrationKicker: "MODULE MIGRATION IN PROGRESS", migrationBody: "The original module source is preserved for migration. Its controls are not yet connected in this Rust version.",
+    language: "Interface language", langShort: "EN / RU", engineConfirm: "Start the Norbanner shell? Depending on its settings, it can replace the Windows taskbar and change the desktop.", engineSent: "Launch command sent.", engineFailed: "Could not start the shell:", engineTitle: "DESKTOP ENGINE", engineBody: "The desktop shell runs separately and only when you start it.", engineHint: "Norbanner settings below can be changed without starting the shell; changes apply when it starts.", launch: "Start desktop shell", minimize: "Minimize", close: "Close",
+  },
+} as const;
+type UiText = (typeof ui)[Language];
 function RootIcon({ id }: { id: TabId }) {
   return <svg className="slipi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {id === "home" ? <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></> : null}
@@ -36,11 +56,11 @@ function PerformanceGraph({ values }: { values: number[] }) {
   </svg>;
 }
 
-function MigrationNotice({ name }: { name: string }) {
-  return <section className="slipi-panel slipi-migration"><span className="slipi-kicker">ФУНКЦИЯ СОХРАНЕНА В LEGACY-СЛОЕ</span><h2>{name}</h2><p>Исходный модуль SLIPI сохранён в <code>legacy/SLIPI_CONTROL</code>. Его Rust-интеграция ещё не подключена, поэтому эта вкладка пока не управляет старым модулем.</p><p>Здесь не показаны фиктивные переключатели. Запись клипов, игровая логика и прицел требуют отдельной миграции и проверки.</p></section>;
+function MigrationNotice({ name, t }: { name: string; t: UiText }) {
+  return <section className="slipi-panel slipi-migration"><span className="slipi-kicker">{t.migrationKicker}</span><h2>{name}</h2><p>{t.migrationBody}</p></section>;
 }
 
-function Home({ onNavigate, refreshMs }: { onNavigate: (tab: TabId) => void; refreshMs: number }) {
+function Home({ onNavigate, refreshMs, t }: { onNavigate: (tab: TabId) => void; refreshMs: number; t: UiText }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [cpuHistory, setCpuHistory] = useState<number[]>([]);
   useEffect(() => {
@@ -60,38 +80,41 @@ function Home({ onNavigate, refreshMs }: { onNavigate: (tab: TabId) => void; ref
   const disk = snapshot ? pct(snapshot.disk_used, snapshot.disk_total) : 0;
   const uptime = snapshot ? `${Math.floor(snapshot.uptime_seconds / 86400)} д ${Math.floor(snapshot.uptime_seconds / 3600) % 24} ч` : "—";
   return <div className="slipi-page">
-    <header className="slipi-welcome"><div><span className="slipi-kicker">ИГРОВОЙ ЦЕНТР</span><h1>SLIPI CONTROL</h1><p>Игры, клипы и управление системой в одном месте.</p></div><span className="slipi-live"><i />{snapshot ? "Система подключена" : "Ожидание данных"}</span></header>
+    <header className="slipi-welcome"><div><span className="slipi-kicker">{t.gameCenter}</span><h1>SLIPI CONTROL</h1><p>{t.homeLead}</p></div><span className="slipi-live"><i />{snapshot ? t.connected : t.waiting}</span></header>
     <div className="slipi-metrics">
-      <Metric title="CPU" value={snapshot?.cpu_available ? `${Math.round(snapshot.cpu * 100)}%` : "—"} detail="Общая загрузка процессора" percent={snapshot?.cpu ? snapshot.cpu * 100 : 0} />
-      <Metric title="RAM" value={snapshot ? `${ram}%` : "—"} detail={snapshot ? `${gib(snapshot.memory_used)} из ${gib(snapshot.memory_total)}` : "Нет данных"} percent={ram} />
-      <Metric title="Диск системы" value={snapshot ? `${disk}%` : "—"} detail={snapshot ? `${gib(snapshot.disk_used)} занято из ${gib(snapshot.disk_total)}` : "Нет данных"} percent={disk} />
-      <Metric title="Время работы" value={uptime} detail="С момента запуска Windows" percent={0} />
+      <Metric title="CPU" value={snapshot?.cpu_available ? `${Math.round(snapshot.cpu * 100)}%` : "—"} detail={t.cpu} percent={snapshot?.cpu ? snapshot.cpu * 100 : 0} />
+      <Metric title="RAM" value={snapshot ? `${ram}%` : "—"} detail={snapshot ? `${gib(snapshot.memory_used)} ${t.usedOf} ${gib(snapshot.memory_total)}` : t.waiting} percent={ram} />
+      <Metric title={t.disk} value={snapshot ? `${disk}%` : "—"} detail={snapshot ? `${gib(snapshot.disk_used)} ${t.usedOf} ${gib(snapshot.disk_total)}` : t.waiting} percent={disk} />
+      <Metric title={t.uptime} value={uptime} detail={t.sinceBoot} percent={0} />
     </div>
-    <div className="slipi-home-grid"><section className="slipi-panel"><span className="slipi-kicker">БЫСТРЫЙ ДОСТУП</span><h2>Продолжить</h2><div className="slipi-actions">{tabs.slice(1, 5).map((tab) => <button key={tab.id} onClick={() => onNavigate(tab.id)}><RootIcon id={tab.id} />{tab.label}<b>›</b></button>)}</div></section><section className="slipi-panel"><span className="slipi-kicker">СОСТОЯНИЕ МОДУЛЕЙ</span><h2>Производительность</h2><div className="slipi-graph-row"><span>CPU · последние {cpuHistory.length} замеров</span><b>{snapshot?.cpu_available ? `${Math.round(snapshot.cpu * 100)}%` : "—"}</b></div><PerformanceGraph values={cpuHistory} /><div className="slipi-status"><i className="ok" />Интерфейс и системная телеметрия</div><div className="slipi-status"><i className="pending" />Игровые модули: миграция не подключена</div><div className="slipi-status"><i className="ok" />Персонализация Norbanner</div><p className="slipi-footnote">Обновление данных — раз в {refreshMs / 1000} сек., пока открыта главная.</p></section></div>
+    <div className="slipi-home-grid"><section className="slipi-panel"><span className="slipi-kicker">{t.quick}</span><h2>{t.continue}</h2><div className="slipi-actions">{tabIds.slice(1, 5).map((id) => <button key={id} onClick={() => onNavigate(id)}><RootIcon id={id} />{t.tabs[id]}<b>›</b></button>)}</div></section><section className="slipi-panel"><span className="slipi-kicker">{t.moduleState}</span><h2>{t.performance}</h2><div className="slipi-graph-row"><span>{t.cpuHistory} {cpuHistory.length}</span><b>{snapshot?.cpu_available ? `${Math.round(snapshot.cpu * 100)}%` : "—"}</b></div><PerformanceGraph values={cpuHistory} /><div className="slipi-status"><i className="ok" />{t.telemetry}</div><div className="slipi-status"><i className="pending" />{t.notMigrated}</div><div className="slipi-status"><i className="ok" />{t.norbanner}</div><p className="slipi-footnote">{t.poll} {refreshMs / 1000} {t.whileHome}</p></section></div>
   </div>;
 }
 
-function SettingsPage({ refresh, onRefresh }: { refresh: number; onRefresh: (value: number) => void }) {
-  return <div className="slipi-page"><header className="slipi-page-head"><span className="slipi-kicker">ПРИЛОЖЕНИЕ</span><h1>Настройки SLIPI</h1><p>Параметры интерфейса и обновления системного мониторинга.</p></header><section className="slipi-panel"><h2>Производительность</h2><label className="slipi-setting"><span><b>Частота обновления главной</b><small>Пауза между системными замерами</small></span><select value={refresh} onChange={(e) => onRefresh(Number(e.target.value))}><option value={1000}>1 секунда</option><option value={2500}>2,5 секунды</option><option value={5000}>5 секунд</option><option value={10000}>10 секунд</option></select></label><p className="slipi-footnote">Настройка хранится в профиле WebView. Сэмплер работает только при открытой вкладке «Главная».</p></section><section className="slipi-panel"><h2>Совместимые модули</h2><p>Игры, прицел и запись клипов сохранены в каталоге legacy. Их подключение к Rust-интерфейсу пока не реализовано.</p></section></div>;
+function SettingsPage({ refresh, onRefresh, t, language, onLanguage }: { refresh: number; onRefresh: (value: number) => void; t: UiText; language: Language; onLanguage: (value: Language) => void }) {
+  return <div className="slipi-page"><header className="slipi-page-head"><span className="slipi-kicker">{t.app}</span><h1>{t.settingsTitle}</h1><p>{t.settingsLead}</p></header><section className="slipi-panel"><h2>{t.language}</h2><label className="slipi-setting"><span><b>{t.language}</b><small>{t.langShort}</small></span><select value={language} onChange={(e) => onLanguage(e.target.value as Language)}><option value="ru">Русский</option><option value="en">English</option></select></label></section><section className="slipi-panel"><h2>{t.performance}</h2><label className="slipi-setting"><span><b>{t.refresh}</b><small>{t.refreshHint}</small></span><select value={refresh} onChange={(e) => onRefresh(Number(e.target.value))}><option value={1000}>1 {t.second}</option><option value={2500}>2.5 {t.seconds}</option><option value={5000}>5 {t.seconds}</option><option value={10000}>10 {t.seconds}</option></select></label><p className="slipi-footnote">{t.storage}</p></section><section className="slipi-panel"><h2>{t.modules}</h2><p>{t.pendingText}</p></section></div>;
 }
 
-function PersonalizationPage() {
+function PersonalizationPage({ t }: { t: UiText }) {
   const [engineStatus, setEngineStatus] = useState("");
   const startEngine = async () => {
-    if (!window.confirm("Запустить системную оболочку Norbanner? В зависимости от настроек она может заменить панель задач Windows и изменить рабочий стол.")) return;
-    try { await invoke("start_desktop_engine"); setEngineStatus("Команда запуска отправлена."); }
-    catch (error) { setEngineStatus(`Не удалось запустить оболочку: ${String(error)}`); }
+    if (!window.confirm(t.engineConfirm)) return;
+    try { await invoke("start_desktop_engine"); setEngineStatus(t.engineSent); }
+    catch (error) { setEngineStatus(`${t.engineFailed} ${String(error)}`); }
   };
-  return <><section className="slipi-engine-card"><div><span className="slipi-kicker">СИСТЕМНЫЙ ДВИЖОК</span><strong>Оболочка рабочего стола запускается отдельно и только по вашему действию.</strong><small>Параметры Norbanner ниже можно менять без запуска оболочки; изменения применятся при её запуске.</small>{engineStatus ? <small role="status">{engineStatus}</small> : null}</div><button onClick={() => void startEngine()}>Запустить оболочку</button></section><NorbannerSettings /></>;
+  return <><section className="slipi-engine-card"><div><span className="slipi-kicker">{t.engineTitle}</span><strong>{t.engineBody}</strong><small>{t.engineHint}</small>{engineStatus ? <small role="status">{engineStatus}</small> : null}</div><button onClick={() => void startEngine()}>{t.launch}</button></section><NorbannerSettings /></>;
 }
 
 export function App() {
   const [active, setActive] = useState<TabId>("home");
+  const [language, setLanguage] = useState<Language>(() => localStorage.getItem("slipi.language") === "en" ? "en" : "ru");
+  const t = ui[language];
   const [refreshMs, setRefreshMs] = useState(() => Number(localStorage.getItem("slipi.refreshMs") || 2500));
   const changeRefresh = (value: number) => { setRefreshMs(value); localStorage.setItem("slipi.refreshMs", String(value)); };
+  const changeLanguage = (value: Language) => { setLanguage(value); localStorage.setItem("slipi.language", value); };
   return <div className="slipi-shell is-compact">
-    <aside className="slipi-nav"><div className="slipi-brand"><div className="slipi-brand-mark" title="SLIPI CONTROL">S</div></div><nav>{tabs.map((tab) => <button key={tab.id} title={tab.label} aria-label={tab.label} aria-current={active === tab.id ? "page" : undefined} onClick={() => setActive(tab.id)}><span className="slipi-nav-icon"><RootIcon id={tab.id} /></span><span className="slipi-nav-label">{tab.label}</span></button>)}</nav><div className="slipi-nav-foot">SLIPI</div></aside>
-    <main className="slipi-main"><header className="slipi-topbar" data-tauri-drag-region><span data-tauri-drag-region>SLIPI CONTROL <i>/</i> {tabs.find((tab) => tab.id === active)?.label}</span><div><button title="Свернуть" aria-label="Свернуть" onClick={() => void getCurrentWindow().minimize()}>—</button><button title="Закрыть" aria-label="Закрыть" onClick={() => void getCurrentWindow().close()}>×</button></div></header>{active === "home" ? <Home onNavigate={setActive} refreshMs={refreshMs} /> : active === "personalization" ? <PersonalizationPage /> : active === "settings" ? <SettingsPage refresh={refreshMs} onRefresh={changeRefresh} /> : <div className="slipi-page"><header className="slipi-page-head"><span className="slipi-kicker">SLIPI CONTROL</span><h1>{tabs.find((tab) => tab.id === active)?.label}</h1></header><MigrationNotice name={tabs.find((tab) => tab.id === active)?.label ?? "Модуль"} /></div>}</main>
+    <aside className="slipi-nav"><div className="slipi-brand"><div className="slipi-brand-mark" aria-label="SLIPI CONTROL">S</div></div><nav aria-label="SLIPI CONTROL">{tabIds.map((id) => <button key={id} aria-label={t.tabs[id]} aria-current={active === id ? "page" : undefined} onClick={() => setActive(id)}><span className="slipi-nav-icon"><RootIcon id={id} /></span></button>)}</nav></aside>
+    <main className="slipi-main"><header className="slipi-topbar" data-tauri-drag-region><span data-tauri-drag-region>SLIPI CONTROL <i>/</i> {t.tabs[active]}</span><div><button title={t.langShort} aria-label={t.language} onClick={() => changeLanguage(language === "ru" ? "en" : "ru")}>{language === "ru" ? "EN" : "RU"}</button><button title={t.minimize} aria-label={t.minimize} onClick={() => void getCurrentWindow().minimize()}>—</button><button title={t.close} aria-label={t.close} onClick={() => void getCurrentWindow().close()}>×</button></div></header>{active === "home" ? <Home onNavigate={setActive} refreshMs={refreshMs} t={t} /> : active === "personalization" ? <PersonalizationPage t={t} /> : active === "settings" ? <SettingsPage refresh={refreshMs} onRefresh={changeRefresh} t={t} language={language} onLanguage={changeLanguage} /> : <div className="slipi-page"><header className="slipi-page-head"><span className="slipi-kicker">SLIPI CONTROL</span><h1>{t.tabs[active]}</h1></header><MigrationNotice name={t.tabs[active]} t={t} /></div>}</main>
   </div>;
 }
 
