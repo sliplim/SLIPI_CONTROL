@@ -12,6 +12,7 @@ namespace SlipiControl;
 
 class Sensors
 {
+    public static float VramUsed, VramTotal, CpuClock, GpuClock, CpuTemperature, GpuTemperature;
     readonly Computer pc = new() { IsCpuEnabled = true, IsGpuEnabled = true, IsMemoryEnabled = true, IsStorageEnabled = true, IsMotherboardEnabled = true };
     public Sensors() => pc.Open();
     public float GpuLoad;
@@ -47,6 +48,12 @@ class Sensors
                 if (s.SensorType == SensorType.Temperature) GpuTemp = Math.Max(GpuTemp ?? 0, v);
             }
             if (h.HardwareType == HardwareType.Cpu && s.SensorType == SensorType.Temperature && v > 0) CpuTemp ??= v;
+            if (s.SensorType == SensorType.SmallData && s.Name == "GPU Memory Used") VramUsed = v;
+            if (s.SensorType == SensorType.SmallData && s.Name == "GPU Memory Total") VramTotal = v;
+            if (s.SensorType == SensorType.Clock && s.Name == "GPU Core") { GpuClock = v; }
+            if (h.HardwareType == HardwareType.Cpu && s.SensorType == SensorType.Clock && s.Name.StartsWith("Core #1")) CpuClock = v;
+            if (s.SensorType == SensorType.Temperature && s.Name == "GPU Core") GpuTemperature = v;
+            if (h.HardwareType == HardwareType.Cpu && s.SensorType == SensorType.Temperature && v > 0 && (s.Name.Contains("Package") || s.Name.Contains("Tctl"))) CpuTemperature = v;
             var text = s.SensorType switch
             {
                 SensorType.Level => $"{v:0}%",

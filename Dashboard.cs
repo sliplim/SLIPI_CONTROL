@@ -119,6 +119,7 @@ public class Tweak(string title, string about, string service, (string Key, stri
             else key.DeleteValue(name, false);
         }
         Native.SendMessageTimeout(0xFFFF, 0x1A, 0, "TraySettings", 2, 200, out _);
+        Native.SendMessageTimeout(0xFFFF, 0x1A, 0, "ImmersiveColorSet", 2, 200, out _);
         Native.SHChangeNotify(0x08000000, 0, 0, 0);
     }
 

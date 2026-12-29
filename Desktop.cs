@@ -19,6 +19,7 @@ class DesktopCfg
     public bool TaskView { get; set; } = true;
     public bool Dark { get; set; } = true;
     public bool Glass { get; set; } = true;
+    public int Edge { get; set; } = -1;
     public DesktopCfg Copy() => (DesktopCfg)MemberwiseClone();
 }
 
@@ -43,7 +44,7 @@ class DesktopPage : C.DockPanel
         try
         {
             if (File.Exists(Saved) && JsonSerializer.Deserialize<DesktopCfg>(File.ReadAllText(Saved)) is { } s)
-                (applied.Style, applied.Color, applied.Alpha) = (s.Style, s.Color, s.Alpha);
+                (applied.Style, applied.Color, applied.Alpha, applied.Edge) = (s.Style, s.Color, s.Alpha, s.Edge);
         }
         catch (Exception ex) { status.Text = ex.Message; }
         draft = applied.Copy();
@@ -63,6 +64,18 @@ class DesktopPage : C.DockPanel
         timer.Tick += (_, _) => Paint();
         timer.IsEnabled = applied.Style != 0;
         Build();
+        if (applied.Edge >= 0) Dispatcher.BeginInvoke(new Action(() => ShowPanel(applied.Edge)));
+    }
+
+    SidePanel panel;
+
+    void ShowPanel(int edge)
+    {
+        panel?.Close();
+        panel = edge < 0 ? null : new SidePanel(edge, draft.Color, draft.Alpha);
+        panel?.Show();
+        applied.Edge = draft.Edge = edge;
+        File.WriteAllText(Saved, JsonSerializer.Serialize(applied));
     }
 
     void Use(DesktopCfg cfg) { draft = cfg.Copy(); Build(); }
@@ -124,6 +137,16 @@ class DesktopPage : C.DockPanel
         Switch(look, L("Эффекты прозрачности", "Transparency effects"), draft.Glass, v => draft.Glass = v);
         look.Children.Add(Btn(L("Сменить обои…", "Change wallpaper…"), Wallpaper));
         look.Children.Add(Btn(L("Скрыть или показать значки", "Hide or show icons"), ToggleIcons));
+
+        var own = Card(L("Своя панель SLIPI", "SLIPI panel"));
+        var edges = new C.WrapPanel();
+        string[] places = { L("Сверху", "Top"), L("Снизу", "Bottom"), L("Слева", "Left"), L("Справа", "Right"), L("Выключить", "Off") };
+        for (var i = 0; i < places.Length; i++)
+        {
+            var edge = i < 4 ? i : -1;
+            edges.Children.Add(Btn(places[i], () => ShowPanel(edge)));
+        }
+        own.Children.Add(edges);
 
         var themes = Card(L("Готовые темы", "Presets"));
         var list = new C.WrapPanel();

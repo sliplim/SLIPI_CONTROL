@@ -26,7 +26,7 @@ public partial class MainWindow
         Closed += (_, _) => tray.Dispose();
 
         string last = null;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
         timer.Tick += (_, _) =>
         {
             var vm = (MainViewModel)DataContext;
@@ -40,6 +40,7 @@ public partial class MainWindow
         timer.Start();
         _ = Task.Run(MainViewModel.SaveState);
         InitStudio();
+        Redesign();
         if (Environment.GetCommandLineArgs().Contains("--tray")) Loaded += (_, _) => Hide();
         Loaded += async (_, _) => await ((MainViewModel)DataContext).CheckUpdate(false);
     }

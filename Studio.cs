@@ -207,6 +207,8 @@ public partial class MainWindow
             async () => await ((MainViewModel)DataContext).CheckUpdate(true)));
 
         AddExtraSettings(settings);
+        settings.Children.Add(Make(L("Перезапустить Проводник (применить оформление)", "Restart Explorer (apply appearance)"), () =>
+        { foreach (var p in System.Diagnostics.Process.GetProcessesByName("explorer")) p.Kill(); }));
         Tabs.Items.Add(CreateCrosshairPage());
         InitClips();
         InitGames();
@@ -255,13 +257,9 @@ public partial class MainWindow
         if (diagnostics != null)
         {
             diagnostics.Header = "Мониторинг";
-            if (diagnostics.Content is DockPanel dp && dp.Children.OfType<TabControl>().FirstOrDefault() is { } sections
-                && sections.Items.OfType<TabItem>().FirstOrDefault(t => (t.Header as string) == "Инструменты") is { } tools)
-                sections.Items.Remove(tools);
             Tabs.Items.Add(diagnostics);
         }
-        Tabs.Items.Add(Root("Персонализация", "Personalization", "\uE771", new DesktopPage()));
-        var settingsPages = new[] { settings };
+        var settingsPages = new[] { optimization, cleanup, personalization, history, settings };
         if (settingsPages.Any(x => x != null))
         {
             var inner = Group(settingsPages);

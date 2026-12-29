@@ -46,3 +46,6 @@ GitHub Actions собирает установщик после каждой з�
 
 
 See `CHANGELOG_v13_ultimate.md` for the latest UI and navigation changes. A Windows/.NET 10 SDK build is required to validate compilation and runtime behavior.
+
+## Разделы
+Главная, Игры, Прицел, Клипы, Мониторинг, Настройки (общие, персонализация, оптимизация, очистка, история).
