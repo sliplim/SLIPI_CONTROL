@@ -59,7 +59,19 @@ public partial class MainWindow
     static Button Accent(string text, Action run)
     {
         var button = Make(text, run);
+        button.FontFamily = new FontFamily("Segoe UI");
         button.Background = Hex("#7C3AED");
+        return button;
+    }
+
+    Button IconAction(string glyph, string label, Action run)
+    {
+        var button = Make(label, run);
+        var content = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        content.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 15, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(new TextBlock { Text = label, FontFamily = new FontFamily("Segoe UI"), VerticalAlignment = VerticalAlignment.Center });
+        button.Content = content;
+        button.FontFamily = new FontFamily("Segoe UI");
         return button;
     }
 
@@ -71,13 +83,13 @@ public partial class MainWindow
         var chips = new ListBox { ItemsPanel = (ItemsPanelTemplate)FindResource("Wrap") };
         ScrollViewer.SetHorizontalScrollBarVisibility(chips, ScrollBarVisibility.Disabled);
         foreach (var (label, value) in options)
-            chips.Items.Add(new ListBoxItem { Content = label, Tag = value, IsSelected = ReadSetting(setting, fallback) == value });
+            chips.Items.Add(new ListBoxItem { Content = label, FontFamily = new FontFamily("Segoe UI"), Tag = value, IsSelected = ReadSetting(setting, fallback) == value });
         chips.SelectionChanged += (sender, e) =>
         {
             e.Handled = true;
             if (chips.SelectedItem is not ListBoxItem item) return;
             File.WriteAllText(ClipFile(setting), (string)item.Tag);
-            if (setting == "length" && replayTimer != null) replayTimer.Interval = TimeSpan.FromSeconds(ReplayLength);
+            if (setting == "length") ClipStatus(L("Новая длительность будет применяться к следующему сохранению.", "The new duration will be used for the next saved replay."));
         };
         panel.Children.Add(chips);
     }
@@ -204,7 +216,7 @@ public partial class MainWindow
     void InitClips()
     {
         var panel = new StackPanel();
-        replayTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(ReplayLength) };
+        replayTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(ReplaySegmentSeconds) };
         replayTimer.Tick += async (sender, e) =>
         {
             if (replayBusy || replay == null) return;
@@ -221,10 +233,8 @@ public partial class MainWindow
             "Save the last seconds, record a full session or take screenshots — everything appears in one gallery.")));
         var actions = new WrapPanel { Margin = new Thickness(0, 12, 0, 4) };
         recordButton = Accent(L("●  Начать запись", "●  Start recording"), () => Do("record"));
-        var shotButton = Make(L("\uE91B  Скриншот", "\uE91B  Screenshot"), () => Do("shot"));
-        shotButton.FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe UI");
-        var saveButton = Make(L("\uE768  Сохранить повтор", "\uE768  Save replay"), () => _ = SaveAndRefresh());
-        saveButton.FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe UI");
+        var shotButton = IconAction("\uE91B", L("Скриншот", "Screenshot"), () => Do("shot"));
+        var saveButton = IconAction("\uE768", L("Сохранить повтор", "Save replay"), () => _ = SaveAndRefresh());
         actions.Children.Add(recordButton); actions.Children.Add(shotButton); actions.Children.Add(saveButton);
         hero.Children.Add(actions);
         clipStatus = Muted(L("Готово к захвату.", "Ready to capture."));
@@ -235,7 +245,7 @@ public partial class MainWindow
         var replayOptions = new StackPanel();
         replayBox = new CheckBox { Style = (Style)FindResource("Switch"), Content = L("Буфер повтора", "Replay buffer"), FontSize = 15 };
         replayBox.Click += async (sender, e) => await SetReplay(replayBox.IsChecked == true);
-        Choice(replayOptions, L("Длительность сохраняемого повтора", "Replay duration"), "length", "30", [("15 сек.", "15"), ("30 сек.", "30"), ("60 сек.", "60"), ("120 сек.", "120")]);
+        Choice(replayOptions, L("Длительность сохраняемого повтора", "Replay duration"), "length", "30", [("15 сек.", "15"), ("30 сек.", "30"), ("60 сек.", "60"), ("120 сек.", "120"), ("180 сек.", "180"), ("240 сек.", "240"), ("300 сек. · 5 мин.", "300")]);
         panel.Children.Add(Section(replayBox, replayOptions));
 
         var quality = new StackPanel();

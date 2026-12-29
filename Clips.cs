@@ -39,11 +39,13 @@ public partial class MainWindow
         };
     }
 
-    // Повтор: пишем отрезки по N секунд и храним предыдущий; при сохранении склеиваем два и берём последние N.
+    // Буфер пишется короткими фиксированными сегментами. Длительность выбранного клипа
+    // применяется при финальном сохранении, а не задаёт период ротации сегментов.
     object replay;
     TaskCompletionSource<string> replayDone;
     DispatcherTimer replayTimer;
     bool replayBusy;
+    const int ReplaySegmentSeconds = 5;
     readonly List<string> segments = [];
     TextBlock clipStatus;
     CheckBox replayBox;
@@ -76,7 +78,12 @@ public partial class MainWindow
         StartSegment();
         var file = await finishing;
         if (file != null) segments.Add(file);
-        while (segments.Count > 2) { File.Delete(segments[0]); segments.RemoveAt(0); }
+        var keep = Math.Max(2, (int)Math.Ceiling(ReplayLength / (double)ReplaySegmentSeconds) + 2);
+        while (segments.Count > keep)
+        {
+            try { File.Delete(segments[0]); } catch { }
+            segments.RemoveAt(0);
+        }
     }
 
     async Task SetReplay(bool on)
@@ -97,7 +104,7 @@ public partial class MainWindow
                 foreach (var old in Directory.GetFiles(ReplayDir)) File.Delete(old);
                 segments.Clear();
                 StartSegment();
-                replayTimer.Interval = TimeSpan.FromSeconds(ReplayLength);
+                replayTimer.Interval = TimeSpan.FromSeconds(ReplaySegmentSeconds);
                 replayTimer.Start();
                 ClipStatus(L("Повтор включён. Нажмите клавишу сохранения, чтобы оставить последние секунды.", "Replay is on. Press the save key to keep the last seconds."));
             }
@@ -117,12 +124,28 @@ public partial class MainWindow
             replayTimer.Stop();
             await Rotate();
             var tool = await EnsureFfmpeg();
+            if (tool == null) return;
             var list = Path.Combine(ReplayDir, "list.txt");
             var joined = Path.Combine(ReplayDir, "joined.mp4");
-            File.WriteAllLines(list, segments.Select(s => $"file '{s.Replace("'", "'\\''")}'"));
+            File.WriteAllLines(list, segments.Where(File.Exists).Select(s => $"file '{s.Replace("'", "'\\''")}'"));
+            if (segments.Count == 0) throw new InvalidOperationException(L("Буфер ещё заполняется. Подождите и попробуйте снова.", "The replay buffer is still warming up. Please wait and try again."));
             await Ffmpeg(tool, "-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", joined);
-            var output = Path.Combine(Path.GetDirectoryName(RecordingFile()), $"SLIPI_replay_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.mp4");
-            await Ffmpeg(tool, "-y", "-sseof", $"-{ReplayLength}", "-i", joined, "-c", "copy", output);
+            var durationLog = await Ffmpeg(tool, "-i", joined);
+            var match = Regex.Match(durationLog, @"Duration: (\d+):(\d+):([\d.]+)");
+            var available = match.Success
+                ? int.Parse(match.Groups[1].Value) * 3600 + int.Parse(match.Groups[2].Value) * 60 + double.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture)
+                : 0;
+            if (available + 0.25 < ReplayLength)
+            {
+                var missing = Math.Ceiling(ReplayLength - available);
+                ClipStatus(L($"Буфер ещё заполняется. Подождите примерно {missing:0} сек.", $"Replay buffer is warming up. Wait about {missing:0} sec."));
+                return;
+            }
+            var output = Path.Combine(RecordingFolder(), $"SLIPI_replay_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.mp4");
+            // Stream copy cuts at keyframes and produces variable durations. Re-encode for accurate timing.
+            await Ffmpeg(tool, "-y", "-sseof", $"-{ReplayLength}", "-i", joined, "-t", ReplayLength.ToString(CultureInfo.InvariantCulture),
+                "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", output);
             ClipStatus(File.Exists(output) ? L("Повтор сохранён: ", "Replay saved: ") + output : L("Не удалось сохранить повтор.", "Could not save the replay."));
             System.Media.SystemSounds.Asterisk.Play();
         }

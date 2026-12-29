@@ -181,7 +181,7 @@ public partial class MainWindow
 
     static Button Make(string text, Action run)
     {
-        var button = new Button { Content = Tr.T(text), HorizontalAlignment = HorizontalAlignment.Left };
+        var button = new Button { Content = Tr.T(text), FontFamily = new FontFamily("Segoe UI"), HorizontalAlignment = HorizontalAlignment.Left };
         button.Click += (sender, e) => run();
         return button;
     }

@@ -40,18 +40,21 @@
    </Setter.Value></Setter>
   </Style>
   <Style TargetType="TabItem">
-   <Setter Property="Foreground" Value="#8F899E"/>
+   <Setter Property="Foreground" Value="#A39CAF"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="TabItem">
-     <Border x:Name="b" Background="Transparent" CornerRadius="12" Width="96" Height="45" Margin="0,0,14,2">
-      <StackPanel VerticalAlignment="Center">
-       <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" HorizontalAlignment="Center"/>
-       <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Tr}}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center"/>
-      </StackPanel>
+     <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Width="188" Height="50" Margin="0,0,12,6" Padding="13,7">
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/></Grid.ColumnDefinitions>
+       <TextBlock Grid.Column="0" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#A78BFA" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+       <TextBlock Grid.Column="1" Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Tr}}" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+       <TextBlock x:Name="chevron" Grid.Column="2" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="#77717F" VerticalAlignment="Center" HorizontalAlignment="Right" Visibility="Collapsed"/>
+      </Grid>
      </Border>
      <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#D9D4E6"/></Trigger>
-      <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="White"/><Setter TargetName="b" Property="Background" Value="#2A2340"/></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#211D2B"/><Setter Property="Foreground" Value="#E9E5F0"/></Trigger>
+      <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="White"/><Setter TargetName="b" Property="Background" Value="#29213B"/><Setter TargetName="b" Property="BorderBrush" Value="#574078"/><Setter TargetName="chevron" Property="Visibility" Value="Visible"/></Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value></Setter>
