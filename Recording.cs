@@ -27,90 +27,9 @@ public partial class MainWindow
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Directory.CreateDirectory(fallback).FullName; }   // диск отключён или нет доступа
     }
 
-    Border FolderCard(string title, string description, Func<string> current, string setting)
-    {
-        var path = Muted(current());
-        var choose = Make(L("Выбрать папку", "Choose folder"), () =>
-        {
-            using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = Tr.T(description), SelectedPath = current() };
-            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
-            File.WriteAllText(setting, dialog.SelectedPath);
-            path.Text = current();
-            WatchCaptures();
-        });
-        var open = Make(L("Открыть папку", "Open folder"), () => Explore($"\"{current()}\""));
-        choose.Margin = open.Margin = new Thickness(8, 0, 0, 0);
-        var row = new DockPanel();
-        DockPanel.SetDock(choose, Dock.Right);
-        DockPanel.SetDock(open, Dock.Right);
-        row.Children.Add(choose);
-        row.Children.Add(open);
-        var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        info.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold });
-        info.Children.Add(path);
-        row.Children.Add(info);
-        return CardOf(row);
-    }
-
-    readonly UniformGrid recent = new() { Columns = 3 };
-    readonly Border recentEmpty = new() { Padding = new Thickness(0, 26, 0, 26) };
     readonly List<FileSystemWatcher> watchers = [];
     DispatcherTimer reload;
     Button recordButton;
-
-    TabItem CreateRecordingPage()
-    {
-        var page = new StackPanel();
-        page.Children.Add(new TextBlock { Text = L("Запись", "Capture"), FontSize = 24, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 12) });
-
-        var hero = new StackPanel();
-        hero.Children.Add(new TextBlock { Text = L("Запись экрана и скриншоты", "Screen recording and screenshots"), FontSize = 17, FontWeight = FontWeights.SemiBold });
-        var hint = Muted("");
-        hint.Margin = new Thickness(0, 4, 0, 14);
-        hero.Children.Add(hint);
-        var actions = new WrapPanel();
-        recordButton = Make("", () => Do("record"));
-        recordButton.Background = (Brush)FindResource("Accent");
-        var shot = Make(L("Скриншот", "Screenshot"), () => Do("shot"));
-        var micFile = Path.Combine(App.DataDir, "mic.txt");
-        var mic = new CheckBox { Content = L("Записывать микрофон", "Record microphone"), IsChecked = File.Exists(micFile), Margin = new Thickness(8, 0, 0, 10), VerticalAlignment = VerticalAlignment.Center };
-        mic.Click += (_, _) => { if (mic.IsChecked == true) File.WriteAllText(micFile, "1"); else File.Delete(micFile); };
-        foreach (var item in new UIElement[] { recordButton, shot, mic }) actions.Children.Add(item);
-        hero.Children.Add(actions);
-        studioStatus = Muted("");
-        hero.Children.Add(studioStatus);
-        page.Children.Add(CardOf(hero));
-
-        var latest = new StackPanel();
-        latest.Children.Add(new TextBlock { Text = L("Последние записи", "Recent captures"), FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 12) });
-        var empty = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-        empty.Children.Add(new TextBlock { Text = "\uE714", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 34, Foreground = (Brush)FindResource("Accent"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) });
-        empty.Children.Add(Muted(L("Пока пусто. Сделайте скриншот или запишите видео.", "Nothing here yet. Take a screenshot or record a video.")));
-        recentEmpty.Child = empty;
-        latest.Children.Add(recent);
-        latest.Children.Add(recentEmpty);
-        page.Children.Add(CardOf(latest));
-
-        page.Children.Add(FolderCard(L("Папка видео", "Video folder"), L("Выберите папку для видеозаписей", "Choose a folder for recordings"), RecordingFolder, RecordingFolderFile));
-        page.Children.Add(FolderCard(L("Папка скриншотов", "Screenshot folder"), L("Выберите папку для скриншотов", "Choose a folder for screenshots"), ShotFolder, ShotFolderFile));
-
-        reload = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
-        reload.Tick += (_, _) => { reload.Stop(); if (recorder == null && IsVisible) LoadRecent(); };
-        var tab = Page("Запись", "\uE714", page);
-        ((ScrollViewer)tab.Content).Loaded += (_, _) =>
-        {
-            hint.Text = L("Клавиши — запись: ", "Keys — record: ") + Describe(Bind(0)) + L(", скриншот: ", ", screenshot: ") + Describe(Bind(3));
-            WatchCaptures();
-        };
-        IsVisibleChanged += (_, _) =>
-        {
-            if (IsVisible) { if (watchers.Count > 0) LoadRecent(); return; }
-            recent.Children.Clear();
-            Dispatcher.BeginInvoke(() => GC.Collect(2, GCCollectionMode.Aggressive, true, true), DispatcherPriority.ApplicationIdle);
-        };
-        UpdateRecordButton();
-        return tab;
-    }
 
     void UpdateRecordButton()
     {
@@ -137,64 +56,7 @@ public partial class MainWindow
         LoadRecent();
     }
 
-    void LoadRecent()
-    {
-        var files = new[] { RecordingFolder(), ShotFolder() }.Distinct().Where(Directory.Exists)
-            .SelectMany(p => new DirectoryInfo(p).EnumerateFiles())
-            .Where(f => f.Extension.ToLowerInvariant() is ".mp4" or ".png" or ".jpg")
-            .OrderByDescending(f => f.LastWriteTime).Take(3).ToList();
-        recent.Children.Clear();
-        recentEmpty.Visibility = files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var file in files)
-        {
-            var video = file.Extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase);
-            var icon = new TextBlock { Text = video ? "\uE768" : "\uE91B", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var preview = new Border { Height = 120, CornerRadius = new CornerRadius(8), Background = Hex("#121116"), Child = icon };
-            var body = new StackPanel();
-            body.Children.Add(preview);
-            body.Children.Add(new TextBlock { Text = file.Name, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 8, 0, 2) });
-            body.Children.Add(Muted((video ? L("Видео, ", "Video, ") : L("Скриншот, ", "Screenshot, ")) + file.CreationTime.ToString("dd.MM.yyyy HH:mm")));
-            var card = new Button { Content = body, ToolTip = L("Показать в папке", "Show in folder"), Margin = new Thickness(0, 0, 8, 0), HorizontalContentAlignment = HorizontalAlignment.Stretch };
-            card.Click += (_, _) => Explore($"/select,\"{file.FullName}\"");
-            card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)) { FillBehavior = FillBehavior.Stop });
-            recent.Children.Add(card);
-            // Эскиз берём у Проводника: кадр для видео, картинка для скриншота.
-            var thread = new Thread(() =>
-            {
-                var image = Thumbnail(file.FullName);
-                if (image != null) Dispatcher.BeginInvoke(() =>
-                {
-                    preview.Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
-                    if (!video) preview.Child = null;
-                });
-            }) { IsBackground = true };
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-        }
-    }
-
-    [StructLayout(LayoutKind.Sequential)] struct ThumbSize { public int Width, Height; }
-    [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IShellItemImageFactory { [PreserveSig] int GetImage(ThumbSize size, int flags, out nint bitmap); }
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHCreateItemFromParsingName(string path, nint context, in Guid id, out IShellItemImageFactory item);
-    [DllImport("gdi32.dll")] static extern bool DeleteObject(nint handle);
-
-    static BitmapSource Thumbnail(string path)
-    {
-        try
-        {
-            if (SHCreateItemFromParsingName(path, 0, typeof(IShellItemImageFactory).GUID, out var item) != 0) return null;
-            if (item.GetImage(new ThumbSize { Width = 320, Height = 180 }, 0, out var handle) != 0) return null;
-            try
-            {
-                var image = Imaging.CreateBitmapSourceFromHBitmap(handle, 0, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-                image.Freeze();
-                return image;
-            }
-            finally { DeleteObject(handle); }
-        }
-        catch { return null; }   // файл ещё пишется или нет кодека: остаётся значок
-    }
+    void LoadRecent() => _ = RefreshClips();
 
     // ── Бинды: одна клавиша ──
     readonly List<Action> hotkeyLabels = [];

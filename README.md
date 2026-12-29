@@ -55,3 +55,8 @@ GitHub Actions собирает установщик после каждой з�
 - Живых графиков за 5 и 30 минут пока нет.
 
 Журнал ошибок: `%LOCALAPPDATA%\SLIPI CONTROL\log.txt`
+
+
+## Unified capture gallery (v10 refresh)
+
+The separate Capture page is merged into Clips. The Clips page now combines replay saving, manual recording, screenshots, capture quality/audio settings, and a shared recent gallery. The gallery shows up to four newest MP4/PNG/JPG/JPEG items from the configured video and screenshot folders; each item supports open, reveal-in-folder and recycle-bin deletion, while videos also support trimming to a new copy. Existing recording-folder, screenshot-folder, replay-length, FPS, bitrate and audio-device settings are retained. System audio remains enabled by default for existing installs; microphone capture remains opt-in.

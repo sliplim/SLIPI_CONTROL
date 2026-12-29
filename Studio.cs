@@ -38,7 +38,7 @@ public partial class MainWindow
 
     static bool Register(int i) => true;   // клавиши ловит общий перехватчик из Loc.cs
 
-    void Status(string text) { if (studioStatus != null) studioStatus.Text = text; }
+    void Status(string text) { if (studioStatus != null) studioStatus.Text = text; if (clipStatus != null) clipStatus.Text = text; }
 
     void Do(string id)
     {
@@ -88,7 +88,7 @@ public partial class MainWindow
     {
         var options = ClipOptions(microphone);
         var active = ScreenRecorderLib.Recorder.CreateRecorder(options);
-        active.OnRecordingComplete += (sender, e) => Dispatcher.BeginInvoke(() => Status("Видео сохранено: " + e.FilePath));
+        active.OnRecordingComplete += (sender, e) => Dispatcher.BeginInvoke(() => { Status("Видео сохранено: " + e.FilePath); _ = RefreshClips(); });
         active.OnRecordingFailed += (sender, e) => Dispatcher.BeginInvoke(() => { recorder = null; Title = "SLIPI CONTROL"; UpdateRecordButton(); Status("Ошибка записи: " + e.Error); });
         recordingDone = new TaskCompletionSource();
         var done = recordingDone;
@@ -121,6 +121,7 @@ public partial class MainWindow
         bitmap.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         System.Media.SystemSounds.Asterisk.Play();
         Status("Скриншот сохранён: " + file);
+        _ = RefreshClips();
     }
 
     void Crosshair() => ToggleCrosshairOverlay();
@@ -207,7 +208,6 @@ public partial class MainWindow
             async () => await ((MainViewModel)DataContext).CheckUpdate(true)));
 
         AddExtraSettings(settings);
-        Tabs.Items.Add(CreateRecordingPage());
         Tabs.Items.Add(CreateCrosshairPage());
         InitClips();
         InitGames();

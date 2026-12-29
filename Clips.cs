@@ -23,14 +23,14 @@ public partial class MainWindow
     {
         var speaker = ReadSetting("speaker");
         var mic = ReadSetting("micdevice");
-        var sources = new List<ScreenRecorderLib.AudioSourceBase>
-        {
-            speaker == "" ? ScreenRecorderLib.LoopbackAudioSource.Default : new ScreenRecorderLib.LoopbackAudioSource(speaker)
-        };
+        var sources = new List<ScreenRecorderLib.AudioSourceBase>();
+        // Existing installations keep system audio enabled by default.
+        if (ReadSetting("speaker-enabled", "1") != "0")
+            sources.Add(speaker == "" ? ScreenRecorderLib.LoopbackAudioSource.Default : new ScreenRecorderLib.LoopbackAudioSource(speaker));
         if (microphone) sources.Add(mic == "" ? ScreenRecorderLib.CaptureAudioSource.Default : new ScreenRecorderLib.CaptureAudioSource(mic));
         return new ScreenRecorderLib.RecorderOptions
         {
-            AudioOptions = new ScreenRecorderLib.AudioOptions { IsAudioEnabled = true, AudioSources = sources },
+            AudioOptions = new ScreenRecorderLib.AudioOptions { IsAudioEnabled = sources.Count > 0, AudioSources = sources },
             VideoEncoderOptions = new ScreenRecorderLib.VideoEncoderOptions
             {
                 Framerate = int.Parse(ReadSetting("fps", "60")),

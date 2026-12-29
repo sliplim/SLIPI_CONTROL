@@ -16,6 +16,7 @@ public partial class MainWindow
     record Found(string Title, string Exe, string Source);
     WrapPanel gameCards;
 
+    static SolidColorBrush GameHex(string c) => (SolidColorBrush)new BrushConverter().ConvertFrom(c);
     static TextBlock Text(string s, double size = 13, double opacity = 1) => new() { Text = s, FontSize = size, Opacity = opacity, TextTrimming = TextTrimming.CharacterEllipsis };
     static void SaveProfiles(List<GameProfile> all) => File.WriteAllText(ProfilesFile, JsonSerializer.Serialize(all));
 
@@ -28,8 +29,8 @@ public partial class MainWindow
         }
         catch
         {
-            return new Border { Width = size, Height = size, CornerRadius = new CornerRadius(10), Background = Hex("#2C2739"),
-                Child = new TextBlock { Text = title[..1].ToUpper(), Foreground = Hex("#A78BFA"), FontSize = size / 2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+            return new Border { Width = size, Height = size, CornerRadius = new CornerRadius(10), Background = GameHex("#2C2739"),
+                Child = new TextBlock { Text = title[..1].ToUpper(), Foreground = GameHex("#A78BFA"), FontSize = size / 2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
         }
     }
 
@@ -86,10 +87,10 @@ public partial class MainWindow
             var active = activeProfile?.Game == p.Game;
             var state = Text(active ? L("● Профиль активен", "● Profile active") : L("Нажмите, чтобы настроить", "Click to set up"), 11, active ? 1 : 0.5);
             state.Margin = new Thickness(0, 8, 0, 0);
-            if (active) state.Foreground = Hex("#A78BFA");
+            if (active) state.Foreground = GameHex("#A78BFA");
             box.Children.Add(state);
             var tile = Tile(box, 180, () => EditGame(p));
-            if (active) tile.BorderBrush = Hex("#A78BFA");
+            if (active) tile.BorderBrush = GameHex("#A78BFA");
             gameCards.Children.Add(tile);
         }
         var add = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -116,7 +117,7 @@ public partial class MainWindow
         DockPanel.SetDock(head, Dock.Top);
         root.Children.Add(head);
         root.Children.Add(content);
-        window.Content = new Border { CornerRadius = new CornerRadius(16), Background = Hex("#17151F"), BorderBrush = Hex("#3B364A"),
+        window.Content = new Border { CornerRadius = new CornerRadius(16), Background = GameHex("#17151F"), BorderBrush = GameHex("#3B364A"),
             BorderThickness = new Thickness(1), Padding = new Thickness(18), Child = root };
         window.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) window.Close(); };
         window.Loaded += (s, e) => Appear((UIElement)window.Content);
