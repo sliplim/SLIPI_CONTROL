@@ -24,7 +24,10 @@ Games includes the existing detected-game library and profile workflows. Crossha
 Monitoring displays available hardware sensor readings and diagnostics. Sensor availability depends on the hardware and permissions; unsupported readings are not fabricated. Settings contains hotkeys, language selection, Windows maintenance, cleanup, personalization, history, update and startup options.
 
 ## Localization
-Russian is the default language. English translations are stored centrally in `lang/en.json`; language selection is persisted and the UI translation converter updates bound and discovered text. Some third-party/system-provided text and any untranslated dynamic strings may still be shown in their source language and require additional localization coverage.
+Russian is the default language. English translations are stored centrally in `lang/en.json`; language selection is persisted and the UI translation converter updates bound and discovered text. The output/diagnostic panel also uses the shared converter so translated dynamic messages are not left outside the localization pass. Hardware names, game titles, process names, paths and third-party/system-provided text remain in their original form by design. Any new user-facing message must be added to `lang/en.json` or use the bilingual `L(ru, en)` helper.
+
+## Interface
+The application uses a restrained black/graphite and violet palette, shared card and control styles, consistent navigation states, and a larger responsive desktop layout. The six top-level destinations are retained; legacy tools remain grouped under Settings or Monitoring. The Crosshair page and its editor/library/overlay implementation are intentionally left intact.
 
 ## Установка и обновление
 Скачайте `SLIPI_CONTROL_Setup.exe` из раздела Releases. Дальше программа сама предлагает новые версии.

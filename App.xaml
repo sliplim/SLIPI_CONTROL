@@ -3,19 +3,24 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:SlipiControl" ShutdownMode="OnMainWindowClose" StartupUri="MainWindow.xaml">
  <Application.Resources>
   <l:Tr x:Key="Tr"/>
-  <SolidColorBrush x:Key="Fg" Color="#F2F0F7"/>
-  <SolidColorBrush x:Key="Surface" Color="#191621"/>
-  <SolidColorBrush x:Key="SurfaceRaised" Color="#211C2C"/>
-  <SolidColorBrush x:Key="AccentSoft" Color="#33234F"/>
-  <SolidColorBrush x:Key="Accent" Color="#8B5CF6"/>
+  <SolidColorBrush x:Key="Fg" Color="#F5F2FA"/>
+  <SolidColorBrush x:Key="Surface" Color="#15121D"/>
+  <SolidColorBrush x:Key="SurfaceRaised" Color="#201A2B"/>
+  <SolidColorBrush x:Key="AccentSoft" Color="#352451"/>
+  <SolidColorBrush x:Key="Accent" Color="#9865F8"/>
+  <SolidColorBrush x:Key="AccentBright" Color="#B18CFF"/>
+  <SolidColorBrush x:Key="Muted" Color="#9A91A8"/>
   <Style x:Key="Card" TargetType="Border">
-   <Setter Property="Background" Value="#191621"/>
-   <Setter Property="BorderBrush" Value="#332B45"/>
+   <Setter Property="Background" Value="#17131F"/>
+   <Setter Property="BorderBrush" Value="#30263F"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="CornerRadius" Value="18"/>
-   <Setter Property="Padding" Value="18"/>
-   <Setter Property="Margin" Value="0,0,0,12"/>
-   <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#6D4FC2"/></Trigger></Style.Triggers>
+   <Setter Property="CornerRadius" Value="16"/>
+   <Setter Property="Padding" Value="19"/>
+   <Setter Property="Margin" Value="0,0,0,13"/>
+   <Setter Property="SnapsToDevicePixels" Value="True"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#7651B8"/><Setter Property="Background" Value="#1B1626"/></Trigger>
+   </Style.Triggers>
   </Style>
   <Style x:Key="Graph" TargetType="ItemsControl">
    <Setter Property="Height" Value="100"/>
@@ -28,16 +33,21 @@
   </Style>
   <Style TargetType="Button">
    <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-   <Setter Property="Background" Value="#282236"/>
+   <Setter Property="Background" Value="#292139"/>
+   <Setter Property="BorderBrush" Value="#403354"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Margin" Value="0,0,8,10"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="Button">
-     <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10" Padding="15,9">
-      <ContentPresenter/>
+     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="15,10" SnapsToDevicePixels="True">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
      </Border>
      <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.75"/></Trigger>
-      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Accent}"/></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#38294F"/><Setter TargetName="b" Property="BorderBrush" Value="#7651B8"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#49336D"/><Setter TargetName="b" Property="Opacity" Value="0.92"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.42"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentBright}"/></Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value></Setter>
@@ -47,17 +57,17 @@
    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="TabItem">
-     <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Width="188" Height="50" Margin="0,0,12,6" Padding="13,7">
+     <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Width="208" Height="54" Margin="0,0,14,7" Padding="15,8">
       <Grid>
        <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/></Grid.ColumnDefinitions>
-       <TextBlock Grid.Column="0" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#A78BFA" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+       <TextBlock Grid.Column="0" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe MDL2 Assets" FontSize="19" Foreground="#A78BFA" VerticalAlignment="Center" HorizontalAlignment="Left"/>
        <TextBlock Grid.Column="1" Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Tr}}" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
        <TextBlock x:Name="chevron" Grid.Column="2" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="#77717F" VerticalAlignment="Center" HorizontalAlignment="Right" Visibility="Collapsed"/>
       </Grid>
      </Border>
      <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#211D2B"/><Setter Property="Foreground" Value="#E9E5F0"/></Trigger>
-      <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="White"/><Setter TargetName="b" Property="Background" Value="#302344"/><Setter TargetName="b" Property="BorderBrush" Value="#7654B8"/><Setter TargetName="chevron" Property="Visibility" Value="Visible"/></Trigger>
+      <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="White"/><Setter TargetName="b" Property="Background" Value="#2A203A"/><Setter TargetName="b" Property="BorderBrush" Value="#65458F"/><Setter TargetName="chevron" Property="Visibility" Value="Visible"/></Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value></Setter>
@@ -137,8 +147,8 @@
    <Setter Property="Foreground" Value="#8F899E"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="TabItem">
-     <Border x:Name="b" Background="#1C1926" CornerRadius="10" Padding="14,8" Margin="0,0,6,0"><ContentPresenter ContentSource="Header"/></Border>
-     <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="White"/><Setter TargetName="b" Property="Background" Value="#3B2A66"/></Trigger></ControlTemplate.Triggers>
+     <Border x:Name="b" Background="#1B1724" CornerRadius="9" Padding="15,9" Margin="0,0,7,0" BorderBrush="#30263F" BorderThickness="1"><ContentPresenter ContentSource="Header"/></Border>
+     <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="White"/><Setter TargetName="b" Property="Background" Value="#392653"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value></Setter>
   </Style>

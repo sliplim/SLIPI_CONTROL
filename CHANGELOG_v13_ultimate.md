@@ -25,3 +25,15 @@
 - Replay length is validated to 15–300 seconds.
 - Replay export computes its start offset from the measured joined-buffer duration and seeks accurately before re-encoding.
 - The shared gallery defaults to the four newest items and provides a switch to the full library.
+
+
+## UI refinement and localization pass
+- Refined the shared dark theme toward a near-black graphite base with controlled violet accents.
+- Updated reusable cards, buttons, primary navigation and nested settings tabs with more consistent spacing, borders, hover/pressed states and contrast.
+- Increased the default desktop canvas and minimum size to give the dashboard and library more breathing room.
+- Routed the diagnostics/output panel through the shared localization converter so dynamic text receives the same translation pass as visible labels.
+- Kept the six primary destinations and left the Crosshair subsystem implementation untouched.
+- Updated README notes to distinguish implemented monitoring from FPS/frametime metrics that require an actual supported frame-time source.
+
+## Validation note
+- XML well-formedness and source-level checks can be performed in this environment. A Windows WPF publish requires the .NET 10 SDK and Windows targeting/runtime dependencies; this environment does not contain `dotnet`, so a successful Windows build cannot be claimed here.
