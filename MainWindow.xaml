@@ -29,7 +29,7 @@
            </Border>
            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
             <TextBlock Text="SLIPI CONTROL" FontSize="13" FontWeight="Bold" Foreground="#F5F2FA"/>
-            <TextBlock Text="GAMING CENTER" FontSize="9" CharacterSpacing="180" Foreground="#8E829F" Margin="0,2,0,0"/>
+            <TextBlock Text="G A M I N G  C E N T E R" FontSize="9" Foreground="#8E829F" Margin="0,2,0,0"/>
            </StackPanel>
           </StackPanel>
           <Border Height="1" Background="#282033" Margin="0,17,0,0"/>
