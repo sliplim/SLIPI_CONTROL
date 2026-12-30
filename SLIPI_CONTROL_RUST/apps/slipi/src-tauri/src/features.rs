@@ -897,7 +897,7 @@ fn wasapi_loopback(stop: Arc<AtomicBool>, mut sink: std::process::ChildStdin, re
 fn wasapi_loopback_inner(stop: Arc<AtomicBool>, sink: &mut std::process::ChildStdin, ready: &std::sync::mpsc::SyncSender<Result<(), String>>) -> Result<(), String> {
     let _com = ComMta::initialize()?;
     let mut audio_client = AudioClient::new_default_device_client(Direction::Render)
-    .get_audioclient()
+    .join()
     .map_err(|e| format!("No default Windows audio output: {e}"))?;
     let format = WaveFormat::new(32, 32, SampleType::Float, 48_000, 2, None);
     let (_, minimum_period) = audio_client.get_device_period().map_err(|e| e.to_string())?;
